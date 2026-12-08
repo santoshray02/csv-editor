@@ -65,7 +65,7 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
   "mcpServers": {
     "csv-editor": {
       "command": "uv",
-      "args": ["tool", "run", "csv-editor"],
+      "args": ["tool", "run", "csv-editor-mcp"],
       "cwd": "/path/to/csv-editor",
       "env": {
         "CSV_MAX_FILE_SIZE": "1073741824",
@@ -84,7 +84,7 @@ Edit `%APPDATA%\Claude\claude_desktop_config.json`:
   "mcpServers": {
     "csv-editor": {
       "command": "uv",
-      "args": ["tool", "run", "csv-editor"],
+      "args": ["tool", "run", "csv-editor-mcp"],
       "cwd": "C:\\path\\to\\csv-editor",
       "env": {
         "CSV_MAX_FILE_SIZE": "1073741824",
@@ -103,7 +103,7 @@ Edit `~/.config/Claude/claude_desktop_config.json`:
   "mcpServers": {
     "csv-editor": {
       "command": "uv",
-      "args": ["tool", "run", "csv-editor"],
+      "args": ["tool", "run", "csv-editor-mcp"],
       "cwd": "/home/user/csv-editor",
       "env": {
         "CSV_MAX_FILE_SIZE": "1073741824",
@@ -124,7 +124,7 @@ Edit `~/.continue/config.json`:
   "mcpServers": {
     "csv-editor": {
       "command": "uv",
-      "args": ["tool", "run", "csv-editor"],
+      "args": ["tool", "run", "csv-editor-mcp"],
       "cwd": "/path/to/csv-editor"
     }
   }
@@ -139,7 +139,7 @@ Add to VS Code settings (`settings.json`):
   "cline.mcpServers": {
     "csv-editor": {
       "command": "uv",
-      "args": ["tool", "run", "csv-editor"],
+      "args": ["tool", "run", "csv-editor-mcp"],
       "cwd": "/path/to/csv-editor"
     }
   }
@@ -211,7 +211,7 @@ CSV_LOG_LEVEL=DEBUG uv run csv-editor
 npm install -g @modelcontextprotocol/inspector
 
 # Test the server
-mcp-inspector uv tool run csv-editor
+mcp-inspector uv tool run csv-editor-mcp
 ```
 
 ### Verify in Your Client

@@ -5,9 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.1.1] - 2026-12-08
 
 ### Changed
+- **The PyPI distribution is now named `csv-editor-mcp`.** PyPI won't accept `csv-editor` because it is too similar to the existing `csveditor` project. Install with `pip install csv-editor-mcp` or `uvx csv-editor-mcp`. The `csv-editor` command and the `csv_editor` import are unchanged, and a `csv-editor-mcp` command alias was added.
 - Release pipeline (#7): `publish.yml` now has a build job plus separate `publish-testpypi` and `publish-pypi` jobs that run in named environments (`testpypi` and `pypi`), so trusted publishing has an explicit environment claim.
 - Replaced the misnamed "Publish to GitHub Packages" workflow, which actually uploaded to PyPI, with `release-assets.yml`. It attaches the built wheel and sdist to each GitHub Release.
 

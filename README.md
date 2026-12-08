@@ -116,7 +116,7 @@ Add to your `claude_desktop_config.json`:
   "mcpServers": {
     "csv-editor": {
       "command": "uv",
-      "args": ["tool", "run", "csv-editor"],
+      "args": ["tool", "run", "csv-editor-mcp"],
       "env": {
         "CSV_EDITOR_ALLOWED_DIRS": "/Users/you/data"
       }
@@ -328,12 +328,12 @@ pip install -e .
 pipx install git+https://github.com/santoshray02/csv-editor.git
 ```
 
-### From PyPI (once v2.0.0 is live)
+### From PyPI
 ```bash
-pip install csv-editor            # latest
-pip install csv-editor==2.0.0     # pinned
+pip install csv-editor-mcp            # latest
+pip install csv-editor-mcp==2.1.1 # pinned
 # Or with uv:
-uv tool install csv-editor
+uv tool install csv-editor-mcp
 ```
 
 ### From GitHub

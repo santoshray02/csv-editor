@@ -3,8 +3,8 @@ requires = ["hatchling>=1.26.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "csv-editor"
-version = "2.1.0"
+name = "csv-editor-mcp"
+version = "2.1.1"
 description = "MCP server for comprehensive CSV file operations with pandas-based tools"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -116,6 +116,7 @@ Changelog = "https://github.com/santoshray02/csv-editor/blob/main/CHANGELOG.md"
 
 [project.scripts]
 csv-editor = "csv_editor.server:main"
+csv-editor-mcp = "csv_editor.server:main"  # matches the PyPI name, so `uvx csv-editor-mcp` works
 csv = "csv_editor.server:main"  # Shorter alias
 
 # Note: We use uv for environment and dependency management

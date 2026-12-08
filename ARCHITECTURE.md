@@ -691,7 +691,7 @@ csv-editor/
 └── tests/
 
 ## Installation
-pip install csv-editor
+pip install csv-editor-mcp
 
 ## Claude Desktop Configuration
 Add to ~/Library/Application Support/Claude/claude_desktop_config.json:
@@ -906,7 +906,7 @@ A FastMCP server providing comprehensive CSV manipulation tools.
 ## Installation
 
 ### Using pip
-pip install csv-editor
+pip install csv-editor-mcp
 
 ### Using uv (recommended)
 uv add csv-editor

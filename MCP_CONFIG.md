@@ -27,7 +27,7 @@ Location: `~/Library/Application Support/Claude/claude_desktop_config.json`
       "args": [
         "tool",
         "run",
-        "csv-editor"
+        "csv-editor-mcp"
       ],
       "env": {
         "CSV_MAX_FILE_SIZE": "1024",
@@ -50,7 +50,7 @@ Location: `%APPDATA%\Claude\claude_desktop_config.json`
       "args": [
         "tool",
         "run",
-        "csv-editor"
+        "csv-editor-mcp"
       ],
       "env": {
         "CSV_MAX_FILE_SIZE": "1024",
@@ -73,7 +73,7 @@ Location: `~/.config/Claude/claude_desktop_config.json`
       "args": [
         "tool",
         "run",
-        "csv-editor"
+        "csv-editor-mcp"
       ],
       "env": {
         "CSV_MAX_FILE_SIZE": "1024",
@@ -128,7 +128,7 @@ Location: `~/.continue/config.json`
       "args": [
         "tool",
         "run",
-        "csv-editor"
+        "csv-editor-mcp"
       ],
       "cwd": "/path/to/csv-editor",
       "env": {
@@ -166,7 +166,7 @@ Location: VS Code Settings (`.vscode/settings.json` or global settings)
       "args": [
         "tool",
         "run",
-        "csv-editor"
+        "csv-editor-mcp"
       ],
       "cwd": "/path/to/csv-editor",
       "env": {
@@ -190,7 +190,7 @@ Location: `~/.cline/config.json`
     {
       "name": "csv-editor",
       "command": "uv",
-      "args": ["tool", "run", "csv-editor"],
+      "args": ["tool", "run", "csv-editor-mcp"],
       "cwd": "/path/to/csv-editor",
       "enabled": true,
       "alwaysAllow": [
@@ -219,7 +219,7 @@ Location: `~/.windsurf/config.json` (or in VS Code settings if using Windsurf ex
       {
         "name": "csv-editor",
         "command": "uv",
-        "args": ["tool", "run", "csv-editor"],
+        "args": ["tool", "run", "csv-editor-mcp"],
         "cwd": "/path/to/csv-editor",
         "env": {
           "CSV_MAX_FILE_SIZE": "1024",
@@ -245,7 +245,7 @@ If using Windsurf as a VS Code extension, add to `.vscode/settings.json`:
   "windsurf.mcpServers": {
     "csv-editor": {
       "command": "uv",
-      "args": ["tool", "run", "csv-editor"],
+      "args": ["tool", "run", "csv-editor-mcp"],
       "cwd": "/path/to/csv-editor",
       "env": {
         "CSV_MAX_FILE_SIZE": "1024",
@@ -278,7 +278,7 @@ Location: `~/.config/zed/settings.json`
           "args": [
             "tool",
             "run",
-            "csv-editor"
+            "csv-editor-mcp"
           ],
           "cwd": "/path/to/csv-editor",
           "env": {
@@ -309,7 +309,7 @@ config = {
     "mcpServers": {
         "csv-editor": {
             "command": "uv",
-            "args": ["tool", "run", "csv-editor"],
+            "args": ["tool", "run", "csv-editor-mcp"],
             "cwd": "/path/to/csv-editor",
             "env": {
                 "CSV_MAX_FILE_SIZE": "1024",
@@ -354,7 +354,7 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 async def run_csv_editor():
     server_params = StdioServerParameters(
         command="uv",
-        args=["tool", "run", "csv-editor"],
+        args=["tool", "run", "csv-editor-mcp"],
         cwd="/path/to/csv-editor",
         env={
             "CSV_MAX_FILE_SIZE": "1024",
@@ -428,7 +428,7 @@ After configuration, verify the server is working:
 ### 1. Test Direct Execution
 ```bash
 # Using uv
-uv tool run csv-editor --help
+uv tool run csv-editor-mcp --help
 
 # Or using Python
 python -m csv_editor.server --help
@@ -440,7 +440,7 @@ python -m csv_editor.server --help
 npm install -g @modelcontextprotocol/inspector
 
 # Run inspector
-mcp-inspector uv tool run csv-editor
+mcp-inspector uv tool run csv-editor-mcp
 ```
 
 ### 3. Check in Your Client

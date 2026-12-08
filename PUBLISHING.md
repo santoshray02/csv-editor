@@ -6,7 +6,7 @@ This guide covers publishing your CSV Editor package to PyPI and other repositor
 
 ### 1. PyPI (Python Package Index) - Primary
 - **Main distribution channel** for Python packages
-- **Easy installation** via `pip install csv-editor`
+- **Easy installation** via `pip install csv-editor-mcp`
 - **Automatic dependency management**
 
 ### 2. GitHub Release assets

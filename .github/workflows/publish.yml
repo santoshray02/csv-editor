@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: testpypi
-      url: https://test.pypi.org/p/csv-editor
+      url: https://test.pypi.org/p/csv-editor-mcp
     permissions:
       id-token: write
     steps:
@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/csv-editor
+      url: https://pypi.org/p/csv-editor-mcp
     permissions:
       id-token: write
     steps:
