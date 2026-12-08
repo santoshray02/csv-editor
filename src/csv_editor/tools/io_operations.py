@@ -138,6 +138,97 @@ async def _fetch_url_bytes(url: str) -> bytes:
     raise ValueError(f"Too many redirects (>{MAX_REDIRECTS})")
 
 
+# load_file: extension -> format. `format=` overrides detection.
+FILE_FORMATS = {
+    ".csv": "csv", ".txt": "csv", ".dat": "csv", ".tsv": "tsv",
+    ".xlsx": "excel", ".xlsm": "excel",
+    ".parquet": "parquet", ".pq": "parquet",
+    ".json": "json", ".jsonl": "jsonl", ".ndjson": "jsonl",
+}  # fmt: skip
+
+
+def _read_file(path: str, fmt: str, sheet_name: str | int | None, encoding: str) -> pd.DataFrame:
+    if fmt == "csv":
+        return pd.read_csv(path, encoding=encoding)
+    if fmt == "tsv":
+        return pd.read_csv(path, sep="	", encoding=encoding)
+    if fmt == "excel":
+        # openpyxl parses the workbook XML with defusedxml (a dependency) when present
+        return pd.read_excel(
+            path, sheet_name=0 if sheet_name is None else sheet_name, engine="openpyxl"
+        )
+    if fmt == "parquet":
+        return pd.read_parquet(path)
+    if fmt == "json":
+        return pd.read_json(path, encoding=encoding)
+    if fmt == "jsonl":
+        return pd.read_json(path, lines=True, encoding=encoding)
+    raise ValueError(f"Unsupported format {fmt!r}. Supported: {sorted(set(FILE_FORMATS.values()))}")
+
+
+async def load_file(
+    file_path: str,
+    format: str | None = None,
+    sheet_name: str | int | None = None,
+    encoding: str = "utf-8",
+    session_id: str | None = None,
+    ctx: Context = None,
+) -> dict[str, Any]:
+    """Load a CSV, TSV, Excel (.xlsx), Parquet, JSON or JSON Lines file into a session.
+
+    Args:
+        file_path: Path to the file (must be inside CSV_EDITOR_ALLOWED_DIRS)
+        format: Override detection: csv, tsv, excel, parquet, json, jsonl
+        sheet_name: Excel sheet name or 0-based index (default: first sheet)
+        encoding: Text encoding for csv/tsv/json
+        session_id: Optional existing session ID to use
+        ctx: FastMCP context
+    """
+    try:
+        is_valid, validated_path = validate_file_path(file_path, extensions=tuple(FILE_FORMATS))
+        if not is_valid:
+            return OperationResult(
+                success=False, message=f"Invalid file path: {validated_path}", error=validated_path
+            ).model_dump()
+
+        fmt = (format or FILE_FORMATS[Path(validated_path).suffix.lower()]).lower()
+        if ctx:
+            await ctx.report_progress(0.3, 1.0, f"Reading {fmt} file...")
+        df = _read_file(validated_path, fmt, sheet_name, encoding)
+        if isinstance(df, dict):  # sheet_name=None-like selections return all sheets
+            return OperationResult(
+                success=False, message="Select a single sheet", error="Pass one sheet_name"
+            ).model_dump()
+
+        session = get_session_manager().get_or_create_session(session_id)
+        session.load_data(df, validated_path)
+        logger.info(f"Loaded {fmt} file {validated_path}: {df.shape}")
+        if ctx:
+            await ctx.report_progress(1.0, 1.0, "Complete!")
+
+        preview_rows = load_settings().preview_rows
+        return OperationResult(
+            success=True,
+            message=f"Successfully loaded {fmt} file",
+            session_id=session.session_id,
+            rows_affected=len(df),
+            columns_affected=[str(c) for c in df.columns],
+            data={
+                "format": fmt,
+                "shape": df.shape,
+                "dtypes": {str(col): str(dtype) for col, dtype in df.dtypes.items()},
+                "preview": preview_records(df, preview_rows),
+                "preview_rows": min(len(df), preview_rows),
+            },
+        ).model_dump()
+
+    except Exception as e:
+        logger.error(f"Failed to load file: {e!s}")
+        return OperationResult(
+            success=False, message="Failed to load file", error=str(e)
+        ).model_dump()
+
+
 async def load_csv_from_url(
     url: str,
     encoding: str = "utf-8",

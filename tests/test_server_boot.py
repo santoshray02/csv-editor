@@ -11,7 +11,7 @@ def test_server_imports_clean():
 def test_tool_registry_populated():
     """After import, the FastMCP instance must have a populated tool registry.
 
-    Actual count as of FastMCP 3.2: 39 tools. The README claims "40+" as marketing
+    Actual count as of v2.5.0: 40 tools. The README claims "40+" as marketing
     approximation; we assert >=35 to remain robust to small refactors.
     """
     from csv_editor.server import mcp

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "csv-editor-mcp"
-version = "2.4.0"
+version = "2.5.0"
 description = "MCP server for comprehensive CSV file operations with pandas-based tools"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -59,6 +59,7 @@ dependencies = [
     "python-dateutil>=2.9.0",
     "httpx>=0.28",
     "openpyxl>=3.1.5",
+    "defusedxml>=0.7.1",  # safe XML parsing for openpyxl (.xlsx)
     "pyarrow>=23",
     "tabulate>=0.10",
     "pytz>=2024.2",

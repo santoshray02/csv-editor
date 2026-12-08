@@ -12,6 +12,7 @@ httpx>=0.28
 
 # Data format support
 openpyxl>=3.1.5  # Excel (.xlsx) support
+defusedxml>=0.7.1  # safe XML parsing for openpyxl
 pyarrow>=23  # Parquet format support
 tabulate>=0.10  # Markdown/HTML table generation
 

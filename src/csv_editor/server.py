@@ -6,6 +6,7 @@ import logging
 from typing import Any
 
 from fastmcp import Context, FastMCP
+from mcp.types import ToolAnnotations
 
 # Configure logging
 logging.basicConfig(
@@ -36,7 +37,7 @@ async def _auto_save_after(session_id: str | None) -> None:
 OFFLOADED_TOOLS = frozenset(
     {
         # I/O
-        "load_csv", "load_csv_from_url", "load_csv_from_content", "export_csv",
+        "load_csv", "load_file", "load_csv_from_url", "load_csv_from_content", "export_csv",
         "get_session_info",
         # transformations
         "filter_rows", "sort_data", "select_columns", "rename_columns", "add_column",
@@ -49,6 +50,43 @@ OFFLOADED_TOOLS = frozenset(
         "validate_schema", "check_data_quality", "find_anomalies",
     }
 )  # fmt: skip
+
+
+# MCP tool annotations: hints that let clients decide when to ask the user first.
+#   read_only   - never changes session data or files
+#   destructive - may discard data (drops rows/columns, replaces the DataFrame,
+#                 overwrites files, deletes history); undo may not cover file writes
+#   idempotent  - repeating the call with the same arguments has no further effect
+# Only load_csv_from_url reaches outside the machine (open world).
+_READ_ONLY = {
+    "health_check", "get_server_info", "get_session_info", "list_sessions",
+    "get_statistics", "get_column_statistics", "get_correlation_matrix",
+    "get_value_counts", "detect_outliers", "profile_data", "validate_schema",
+    "check_data_quality", "find_anomalies", "get_auto_save_status", "get_history",
+}  # fmt: skip
+_DESTRUCTIVE = {
+    "filter_rows", "select_columns", "remove_columns", "remove_duplicates",
+    "fill_missing_values", "update_column", "change_column_type", "group_by_aggregate",
+    "export_csv", "export_history", "trigger_manual_save", "close_session",
+    "clear_history", "restore_to_operation",
+}  # fmt: skip
+_IDEMPOTENT = {
+    "sort_data", "select_columns", "remove_duplicates", "fill_missing_values",
+    "change_column_type", "export_csv", "export_history", "configure_auto_save",
+    "disable_auto_save", "close_session", "clear_history", "restore_to_operation",
+}  # fmt: skip
+_OPEN_WORLD = {"load_csv_from_url"}
+
+
+def tool_annotations(name: str) -> ToolAnnotations:
+    if name in _READ_ONLY:
+        return ToolAnnotations(read_only_hint=True, open_world_hint=name in _OPEN_WORLD)
+    return ToolAnnotations(
+        read_only_hint=False,
+        destructive_hint=name in _DESTRUCTIVE,
+        idempotent_hint=name in _IDEMPOTENT,
+        open_world_hint=name in _OPEN_WORLD,
+    )
 
 
 def tool(fn):
@@ -71,7 +109,7 @@ def tool(fn):
             await _auto_save_after(session_id)
         return to_json_safe(result)
 
-    return mcp.tool(wrapper)
+    return mcp.tool(wrapper, annotations=tool_annotations(fn.__name__))
 
 
 # Import our models
@@ -121,6 +159,7 @@ async def get_server_info(ctx: Context) -> dict[str, Any]:
         "capabilities": {
             "data_io": [
                 "load_csv",
+                "load_file",
                 "load_csv_from_url",
                 "load_csv_from_content",
                 "export_csv",
@@ -149,6 +188,7 @@ async def get_server_info(ctx: Context) -> dict[str, Any]:
             "session_management": ["multi_session_support", "session_isolation", "auto_cleanup"],
         },
         "supported_formats": ["csv", "tsv", "json", "excel", "parquet", "html", "markdown"],
+        "loadable_formats": ["csv", "tsv", "excel", "parquet", "json", "jsonl"],
         "max_file_size_mb": load_settings().max_file_size_mb,
         "session_timeout_minutes": load_settings().session_timeout_minutes,
     }
@@ -165,6 +205,7 @@ from .tools.io_operations import list_sessions as _list_sessions
 from .tools.io_operations import load_csv as _load_csv
 from .tools.io_operations import load_csv_from_content as _load_csv_from_content
 from .tools.io_operations import load_csv_from_url as _load_csv_from_url
+from .tools.io_operations import load_file as _load_file
 
 
 # Register I/O tools with decorators
@@ -178,6 +219,20 @@ async def load_csv(
 ) -> dict[str, Any]:
     """Load a CSV file into a session."""
     return await _load_csv(file_path, encoding, delimiter, session_id, ctx=ctx)
+
+
+@tool
+async def load_file(
+    file_path: str,
+    format: str | None = None,
+    sheet_name: str | int | None = None,
+    encoding: str = "utf-8",
+    session_id: str | None = None,
+    ctx: Context = None,
+) -> dict[str, Any]:
+    """Load a CSV, TSV, Excel (.xlsx), Parquet, JSON or JSON Lines file (auto-detected
+    from the extension, or set `format`). For Excel, choose the sheet with `sheet_name`."""
+    return await _load_file(file_path, format, sheet_name, encoding, session_id, ctx=ctx)
 
 
 @tool

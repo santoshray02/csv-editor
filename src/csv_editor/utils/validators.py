@@ -10,8 +10,12 @@ import pandas as pd
 from ..settings import load_settings
 from .security import AccessDeniedError, check_url_allowed, resolve_allowed_path
 
+CSV_EXTENSIONS = (".csv", ".tsv", ".txt", ".dat")
 
-def validate_file_path(file_path: str, must_exist: bool = True) -> tuple[bool, str]:
+
+def validate_file_path(
+    file_path: str, must_exist: bool = True, extensions: tuple[str, ...] = CSV_EXTENSIONS
+) -> tuple[bool, str]:
     """Validate a file path for security and existence."""
     try:
         # Security: resolve (following symlinks) and require an allowed directory
@@ -29,9 +33,8 @@ def validate_file_path(file_path: str, must_exist: bool = True) -> tuple[bool, s
             return False, f"Not a file: {file_path}"
 
         # Check file extension
-        valid_extensions = [".csv", ".tsv", ".txt", ".dat"]
-        if path.suffix.lower() not in valid_extensions:
-            return False, f"Invalid file extension. Supported: {valid_extensions}"
+        if path.suffix.lower() not in extensions:
+            return False, f"Invalid file extension. Supported: {list(extensions)}"
 
         # Check file size (CSV_EDITOR_MAX_FILE_SIZE_MB)
         if must_exist:

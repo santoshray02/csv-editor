@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.0] - 2026-12-08
+
+### Added
+- **`load_file` tool:** loads CSV, TSV, Excel (`.xlsx`/`.xlsm`, choose the sheet with `sheet_name`), Parquet, JSON and JSON Lines into a session. The format is detected from the extension, with a `format=` override. It uses the same sandbox and size limits as `load_csv`.
+- **MCP tool annotations on all 40 tools:** `readOnlyHint` on analysis, validation and status tools; `destructiveHint` on tools that drop data, replace the DataFrame, overwrite files or clear history; `idempotentHint` where repeated calls change nothing more; `openWorldHint` only on `load_csv_from_url`.
+- `defusedxml` dependency, so openpyxl refuses XML entity-expansion ("billion laughs") payloads in workbooks. A regression test confirms it.
+
 ## [2.4.0] - 2026-12-08
 
 ### Changed

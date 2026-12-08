@@ -15,7 +15,12 @@
   <img width="380" height="200" src="https://glama.ai/mcp/servers/@santoshray02/csv-editor/badge" alt="CSV Editor MCP server" />
 </a>
 
-## 🆕 What's new in v2.4.0: responsive under load
+## 🆕 What's new in v2.5.0
+
+- **`load_file`:** load Excel (.xlsx, choose a sheet), Parquet, JSON and JSON Lines as well as CSV and TSV. The format is detected from the extension. Excel XML is parsed with `defusedxml`.
+- **Tool annotations:** all 40 tools declare whether they are read-only, destructive, idempotent or reach the open web, so MCP clients can skip confirmations for safe tools and ask before risky ones.
+
+## What's new in v2.4.0: responsive under load
 
 - Heavy pandas tools run on worker threads, so one big `profile_data` no longer freezes the server for every other request.
 - Calls on the same session are serialised; different sessions run in parallel.
@@ -56,7 +61,7 @@ Users who pinned `csv-editor>=1,<2` are unaffected and will continue to receive 
 AI assistants struggle with complex data operations - they can read files but lack tools for filtering, transforming, analyzing, and validating CSV data efficiently.
 
 ### The Solution  
-CSV Editor bridges this gap by providing AI assistants with 39 specialized tools for CSV operations, turning them into powerful data analysts that can:
+CSV Editor bridges this gap by providing AI assistants with 40 specialized tools for CSV operations, turning them into powerful data analysts that can:
 - Clean messy datasets in seconds
 - Perform complex statistical analysis
 - Validate data quality automatically
@@ -233,14 +238,17 @@ anomalies = find_anomalies(methods=["statistical", "pattern"])
 ## 📚 Available Tools
 
 <details>
-<summary><b>Complete tool list (39 tools)</b></summary>
+<summary><b>Complete tool list (40 tools)</b></summary>
+
+Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), so clients can run read-only tools freely and ask before destructive ones.
 
 ### Server info (2)
 - `health_check` — health status + active session count
 - `get_server_info` — capabilities, supported formats, limits
 
-### I/O operations (7)
+### I/O operations (8)
 - `load_csv` — Load from file
+- `load_file` — Load CSV, TSV, Excel (.xlsx), Parquet, JSON or JSON Lines (auto-detected; pick Excel sheets with `sheet_name`)
 - `load_csv_from_url` — Load from URL
 - `load_csv_from_content` — Load from string
 - `export_csv` — Export to various formats (csv, tsv, json, excel, parquet, html, markdown)
@@ -349,7 +357,7 @@ pipx install git+https://github.com/santoshray02/csv-editor.git
 ### From PyPI
 ```bash
 pip install csv-editor-mcp            # latest
-pip install csv-editor-mcp==2.4.0 # pinned
+pip install csv-editor-mcp==2.5.0 # pinned
 # Or with uv:
 uv tool install csv-editor-mcp
 ```
