@@ -164,7 +164,6 @@ def validate_expression(expression: str, allowed_vars: list[str]) -> tuple[bool,
 
     # Check if only allowed variables and safe operations are used
     # This is a simplified check - in production use ast module for proper parsing
-    safe_chars = set("0123456789+-*/().,<>=! ")
     safe_functions = {"abs", "min", "max", "sum", "len", "round", "int", "float", "str"}
 
     # Extract potential variable/function names

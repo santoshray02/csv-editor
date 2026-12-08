@@ -55,8 +55,7 @@ async def configure_auto_save(
                 error=f"No session with ID: {session_id}",
             ).model_dump()
 
-        if ctx:
-            await ctx.info(f"Configuring auto-save for session {session_id}")
+        logger.info(f"Configuring auto-save for session {session_id}")
 
         # Build configuration
         config = {
@@ -85,8 +84,7 @@ async def configure_auto_save(
         result = await session.enable_auto_save(config)
 
         if result["success"]:
-            if ctx:
-                await ctx.info(f"Auto-save configured: {mode} mode, {strategy} strategy")
+            logger.info(f"Auto-save configured: {mode} mode, {strategy} strategy")
 
             return OperationResult(
                 success=True,
@@ -101,8 +99,6 @@ async def configure_auto_save(
 
     except Exception as e:
         logger.error(f"Error configuring auto-save: {e!s}")
-        if ctx:
-            await ctx.error(f"Failed to configure auto-save: {e!s}")
         return OperationResult(
             success=False, message="Failed to configure auto-save", error=str(e)
         ).model_dump()
@@ -133,8 +129,7 @@ async def disable_auto_save(session_id: str, ctx: Context = None) -> dict[str, A
         result = await session.disable_auto_save()
 
         if result["success"]:
-            if ctx:
-                await ctx.info(f"Auto-save disabled for session {session_id}")
+            logger.info(f"Auto-save disabled for session {session_id}")
 
             return OperationResult(
                 success=True, message="Auto-save disabled", session_id=session_id
@@ -146,8 +141,6 @@ async def disable_auto_save(session_id: str, ctx: Context = None) -> dict[str, A
 
     except Exception as e:
         logger.error(f"Error disabling auto-save: {e!s}")
-        if ctx:
-            await ctx.error(f"Failed to disable auto-save: {e!s}")
         return OperationResult(
             success=False, message="Failed to disable auto-save", error=str(e)
         ).model_dump()
@@ -177,8 +170,7 @@ async def get_auto_save_status(session_id: str, ctx: Context = None) -> dict[str
 
         status = session.get_auto_save_status()
 
-        if ctx:
-            await ctx.info(f"Auto-save status retrieved for session {session_id}")
+        logger.info(f"Auto-save status retrieved for session {session_id}")
 
         return OperationResult(
             success=True, message="Auto-save status retrieved", session_id=session_id, data=status
@@ -186,8 +178,6 @@ async def get_auto_save_status(session_id: str, ctx: Context = None) -> dict[str
 
     except Exception as e:
         logger.error(f"Error getting auto-save status: {e!s}")
-        if ctx:
-            await ctx.error(f"Failed to get auto-save status: {e!s}")
         return OperationResult(
             success=False, message="Failed to get auto-save status", error=str(e)
         ).model_dump()
@@ -215,14 +205,12 @@ async def trigger_manual_save(session_id: str, ctx: Context = None) -> dict[str,
                 error=f"No session with ID: {session_id}",
             ).model_dump()
 
-        if ctx:
-            await ctx.info(f"Triggering manual save for session {session_id}")
+        logger.info(f"Triggering manual save for session {session_id}")
 
         result = await session.manual_save()
 
         if result["success"]:
-            if ctx:
-                await ctx.info(f"Manual save completed: {result.get('save_path')}")
+            logger.info(f"Manual save completed: {result.get('save_path')}")
 
             return OperationResult(
                 success=True, message="Manual save completed", session_id=session_id, data=result
@@ -234,8 +222,6 @@ async def trigger_manual_save(session_id: str, ctx: Context = None) -> dict[str,
 
     except Exception as e:
         logger.error(f"Error in manual save: {e!s}")
-        if ctx:
-            await ctx.error(f"Failed to trigger manual save: {e!s}")
         return OperationResult(
             success=False, message="Failed to trigger manual save", error=str(e)
         ).model_dump()

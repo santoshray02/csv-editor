@@ -1,6 +1,7 @@
 """Session management for CSV Editor MCP Server."""
 
 import logging
+import threading
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
@@ -384,9 +385,14 @@ class SessionManager:
             ttl_minutes if ttl_minutes is not None else settings.session_timeout_minutes
         )
         self.sessions_to_cleanup: set = set()
+        self._create_lock = threading.Lock()
 
     def create_session(self) -> str:
-        """Create a new session."""
+        """Create a new session (thread-safe: data tools run on worker threads)."""
+        with self._create_lock:
+            return self._create_session_locked()
+
+    def _create_session_locked(self) -> str:
         self._cleanup_expired()
 
         if len(self.sessions) >= self.max_sessions:

@@ -34,14 +34,12 @@ async def undo_operation(session_id: str, ctx: Context = None) -> dict[str, Any]
                 error=f"No session with ID: {session_id}",
             ).model_dump()
 
-        if ctx:
-            await ctx.info(f"Undoing last operation for session {session_id}")
+        logger.info(f"Undoing last operation for session {session_id}")
 
         result = await session.undo()
 
         if result["success"]:
-            if ctx:
-                await ctx.info(f"Successfully undid operation: {result.get('message')}")
+            logger.info(f"Successfully undid operation: {result.get('message')}")
 
             return OperationResult(
                 success=True, message=result["message"], session_id=session_id, data=result
@@ -53,8 +51,6 @@ async def undo_operation(session_id: str, ctx: Context = None) -> dict[str, Any]
 
     except Exception as e:
         logger.error(f"Error undoing operation: {e!s}")
-        if ctx:
-            await ctx.error(f"Failed to undo operation: {e!s}")
         return OperationResult(
             success=False, message="Failed to undo operation", error=str(e)
         ).model_dump()
@@ -82,14 +78,12 @@ async def redo_operation(session_id: str, ctx: Context = None) -> dict[str, Any]
                 error=f"No session with ID: {session_id}",
             ).model_dump()
 
-        if ctx:
-            await ctx.info(f"Redoing operation for session {session_id}")
+        logger.info(f"Redoing operation for session {session_id}")
 
         result = await session.redo()
 
         if result["success"]:
-            if ctx:
-                await ctx.info(f"Successfully redid operation: {result.get('message')}")
+            logger.info(f"Successfully redid operation: {result.get('message')}")
 
             return OperationResult(
                 success=True, message=result["message"], session_id=session_id, data=result
@@ -101,8 +95,6 @@ async def redo_operation(session_id: str, ctx: Context = None) -> dict[str, Any]
 
     except Exception as e:
         logger.error(f"Error redoing operation: {e!s}")
-        if ctx:
-            await ctx.error(f"Failed to redo operation: {e!s}")
         return OperationResult(
             success=False, message="Failed to redo operation", error=str(e)
         ).model_dump()
@@ -133,8 +125,7 @@ async def get_operation_history(
                 error=f"No session with ID: {session_id}",
             ).model_dump()
 
-        if ctx:
-            await ctx.info(f"Getting operation history for session {session_id}")
+        logger.info(f"Getting operation history for session {session_id}")
 
         result = session.get_history(limit)
 
@@ -152,8 +143,6 @@ async def get_operation_history(
 
     except Exception as e:
         logger.error(f"Error getting history: {e!s}")
-        if ctx:
-            await ctx.error(f"Failed to get history: {e!s}")
         return OperationResult(
             success=False, message="Failed to get history", error=str(e)
         ).model_dump()
@@ -184,14 +173,12 @@ async def restore_to_operation(
                 error=f"No session with ID: {session_id}",
             ).model_dump()
 
-        if ctx:
-            await ctx.info(f"Restoring session {session_id} to operation {operation_id}")
+        logger.info(f"Restoring session {session_id} to operation {operation_id}")
 
         result = await session.restore_to_operation(operation_id)
 
         if result["success"]:
-            if ctx:
-                await ctx.info(f"Successfully restored to operation {operation_id}")
+            logger.info(f"Successfully restored to operation {operation_id}")
 
             return OperationResult(
                 success=True, message=result["message"], session_id=session_id, data=result
@@ -203,8 +190,6 @@ async def restore_to_operation(
 
     except Exception as e:
         logger.error(f"Error restoring to operation: {e!s}")
-        if ctx:
-            await ctx.error(f"Failed to restore to operation: {e!s}")
         return OperationResult(
             success=False, message="Failed to restore to operation", error=str(e)
         ).model_dump()
@@ -239,8 +224,7 @@ async def clear_history(session_id: str, ctx: Context = None) -> dict[str, Any]:
                 error="History management is disabled",
             ).model_dump()
 
-        if ctx:
-            await ctx.info(f"Clearing history for session {session_id}")
+        logger.info(f"Clearing history for session {session_id}")
 
         session.history_manager.clear_history()
 
@@ -250,8 +234,6 @@ async def clear_history(session_id: str, ctx: Context = None) -> dict[str, Any]:
 
     except Exception as e:
         logger.error(f"Error clearing history: {e!s}")
-        if ctx:
-            await ctx.error(f"Failed to clear history: {e!s}")
         return OperationResult(
             success=False, message="Failed to clear history", error=str(e)
         ).model_dump()
@@ -298,8 +280,7 @@ async def export_history(
                 success=False, message="Export path not allowed", error=str(e)
             ).model_dump()
 
-        if ctx:
-            await ctx.info(f"Exporting history for session {session_id} to {file_path}")
+        logger.info(f"Exporting history for session {session_id} to {file_path}")
 
         success = session.history_manager.export_history(file_path, format)
 
@@ -317,8 +298,6 @@ async def export_history(
 
     except Exception as e:
         logger.error(f"Error exporting history: {e!s}")
-        if ctx:
-            await ctx.error(f"Failed to export history: {e!s}")
         return OperationResult(
             success=False, message="Failed to export history", error=str(e)
         ).model_dump()

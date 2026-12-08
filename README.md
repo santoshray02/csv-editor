@@ -15,7 +15,13 @@
   <img width="380" height="200" src="https://glama.ai/mcp/servers/@santoshray02/csv-editor/badge" alt="CSV Editor MCP server" />
 </a>
 
-## 🆕 What's new in v2.2.0: safer defaults
+## 🆕 What's new in v2.4.0: responsive under load
+
+- Heavy pandas tools run on worker threads, so one big `profile_data` no longer freezes the server for every other request.
+- Calls on the same session are serialised; different sessions run in parallel.
+- Logging moved off the MCP client-logging channel, which the 2026-07-28 spec deprecated. Progress notifications still work.
+
+## What's new in v2.2.0: safer defaults
 
 - **`load_csv` no longer returns every row.** Results include a 5-row preview (`CSV_EDITOR_PREVIEW_ROWS`) instead of the entire file, so large CSVs no longer flood the model's context.
 - **Auto-save is opt-in and never overwrites your source by default.** When enabled it writes timestamped backups. Overwriting the original requires `strategy="overwrite"`.
@@ -343,7 +349,7 @@ pipx install git+https://github.com/santoshray02/csv-editor.git
 ### From PyPI
 ```bash
 pip install csv-editor-mcp            # latest
-pip install csv-editor-mcp==2.3.0 # pinned
+pip install csv-editor-mcp==2.4.0 # pinned
 # Or with uv:
 uv tool install csv-editor-mcp
 ```

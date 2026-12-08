@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0] - 2026-12-08
+
+### Changed
+- **Heavy tools no longer block the server.** The 25 data tools (load, export, transformations, analytics, validation) run on worker threads. A slow `profile_data` on a large file no longer stalls every other request; `health_check` stays instant. Tools that use auto-save or undo/redo stay on the event loop.
+- **Calls are serialised per session.** Concurrent requests on the same session take turns, so they can't change one DataFrame at the same time. Different sessions run in parallel.
+- **Logging moved server-side.** Status and error messages go to the server log instead of the MCP client-logging channel, which the 2026-07-28 MCP spec deprecated (SEP-2577). Progress notifications are kept and forwarded from the worker threads. Tool results still carry success and error details.
+
+### Fixed
+- Creating sessions is now thread-safe.
+- Removed two unused variables flagged by ruff.
+
 ## [2.3.0] - 2026-12-08
 
 ### Fixed

@@ -55,7 +55,6 @@ async def get_statistics(
 
         # Calculate statistics
         stats = {}
-        percentiles = [0.25, 0.5, 0.75] if include_percentiles else []
 
         for col in numeric_df.columns:
             col_data = numeric_df[col].dropna()

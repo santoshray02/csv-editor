@@ -1,5 +1,6 @@
 """I/O operations tools for CSV Editor MCP Server."""
 
+import logging
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
@@ -14,6 +15,8 @@ from ..settings import load_settings
 from ..utils.serialization import preview_records
 from ..utils.security import AccessDeniedError, resolve_allowed_path
 from ..utils.validators import validate_file_path, validate_url
+
+logger = logging.getLogger(__name__)
 
 
 async def load_csv(
@@ -49,8 +52,8 @@ async def load_csv(
                 success=False, message=f"Invalid file path: {validated_path}", error=validated_path
             ).model_dump()
 
+        logger.info(f"Loading CSV file: {validated_path}")
         if ctx:
-            await ctx.info(f"Loading CSV file: {validated_path}")
             await ctx.report_progress(0.1, 1.0, "Validating file...")
 
         # Get or create session
@@ -81,9 +84,9 @@ async def load_csv(
         # Load into session
         session.load_data(df, validated_path)
 
+        logger.info(f"Loaded {len(df)} rows and {len(df.columns)} columns")
         if ctx:
             await ctx.report_progress(1.0, 1.0, "Complete!")
-            await ctx.info(f"Loaded {len(df)} rows and {len(df.columns)} columns")
 
         return OperationResult(
             success=True,
@@ -101,8 +104,7 @@ async def load_csv(
         ).model_dump()
 
     except Exception as e:
-        if ctx:
-            await ctx.error(f"Failed to load CSV: {e!s}")
+        logger.error(f"Failed to load CSV: {e!s}")
         return OperationResult(
             success=False, message="Failed to load CSV file", error=str(e)
         ).model_dump()
@@ -163,8 +165,8 @@ async def load_csv_from_url(
                 success=False, message=f"Invalid URL: {validated_url}", error=validated_url
             ).model_dump()
 
+        logger.info(f"Loading CSV from URL: {url}")
         if ctx:
-            await ctx.info(f"Loading CSV from URL: {url}")
             await ctx.report_progress(0.1, 1.0, "Downloading file...")
 
         # Download ourselves so every redirect hop is re-checked against the URL policy
@@ -180,9 +182,9 @@ async def load_csv_from_url(
         session = session_manager.get_or_create_session(session_id)
         session.load_data(df, url)
 
+        logger.info(f"Loaded {len(df)} rows and {len(df.columns)} columns")
         if ctx:
             await ctx.report_progress(1.0, 1.0, "Complete!")
-            await ctx.info(f"Loaded {len(df)} rows and {len(df.columns)} columns")
 
         return OperationResult(
             success=True,
@@ -198,8 +200,7 @@ async def load_csv_from_url(
         ).model_dump()
 
     except Exception as e:
-        if ctx:
-            await ctx.error(f"Failed to load CSV from URL: {e!s}")
+        logger.error(f"Failed to load CSV from URL: {e!s}")
         return OperationResult(
             success=False, message="Failed to load CSV from URL", error=str(e)
         ).model_dump()
@@ -225,8 +226,7 @@ async def load_csv_from_content(
         Operation result with session ID and data info
     """
     try:
-        if ctx:
-            await ctx.info("Loading CSV from content string")
+        logger.info("Loading CSV from content string")
 
         # Parse CSV from string
         from io import StringIO
@@ -238,8 +238,7 @@ async def load_csv_from_content(
         session = session_manager.get_or_create_session(session_id)
         session.load_data(df, None)
 
-        if ctx:
-            await ctx.info(f"Loaded {len(df)} rows and {len(df.columns)} columns")
+        logger.info(f"Loaded {len(df)} rows and {len(df.columns)} columns")
 
         return OperationResult(
             success=True,
@@ -251,8 +250,7 @@ async def load_csv_from_content(
         ).model_dump()
 
     except Exception as e:
-        if ctx:
-            await ctx.error(f"Failed to parse CSV content: {e!s}")
+        logger.error(f"Failed to parse CSV content: {e!s}")
         return OperationResult(
             success=False, message="Failed to parse CSV content", error=str(e)
         ).model_dump()
@@ -291,8 +289,8 @@ async def export_csv(
                 error="Invalid session ID",
             ).model_dump()
 
+        logger.info(f"Exporting data in {format.value} format")
         if ctx:
-            await ctx.info(f"Exporting data in {format.value} format")
             await ctx.report_progress(0.1, 1.0, "Preparing export...")
 
         # Generate file path if not provided
@@ -357,9 +355,9 @@ async def export_csv(
             OperationType.EXPORT, {"format": format.value, "file_path": str(file_path)}
         )
 
+        logger.info(f"Exported to {file_path}")
         if ctx:
             await ctx.report_progress(1.0, 1.0, "Export complete!")
-            await ctx.info(f"Exported to {file_path}")
 
         return OperationResult(
             success=True,
@@ -374,8 +372,7 @@ async def export_csv(
         ).model_dump()
 
     except Exception as e:
-        if ctx:
-            await ctx.error(f"Failed to export data: {e!s}")
+        logger.error(f"Failed to export data: {e!s}")
         return OperationResult(
             success=False, message="Failed to export data", error=str(e)
         ).model_dump()
@@ -400,8 +397,7 @@ async def get_session_info(session_id: str, ctx: Context = None) -> dict[str, An
                 success=False, message="Session not found", error="Invalid session ID"
             ).model_dump()
 
-        if ctx:
-            await ctx.info(f"Retrieved info for session {session_id}")
+        logger.info(f"Retrieved info for session {session_id}")
 
         info = session.get_info()
         return OperationResult(
@@ -412,8 +408,7 @@ async def get_session_info(session_id: str, ctx: Context = None) -> dict[str, An
         ).model_dump()
 
     except Exception as e:
-        if ctx:
-            await ctx.error(f"Failed to get session info: {e!s}")
+        logger.error(f"Failed to get session info: {e!s}")
         return OperationResult(
             success=False, message="Failed to get session info", error=str(e)
         ).model_dump()
@@ -432,8 +427,7 @@ async def list_sessions(ctx: Context = None) -> dict[str, Any]:
         session_manager = get_session_manager()
         sessions = session_manager.list_sessions()
 
-        if ctx:
-            await ctx.info(f"Found {len(sessions)} active sessions")
+        logger.info(f"Found {len(sessions)} active sessions")
 
         return {
             "success": True,
@@ -442,8 +436,7 @@ async def list_sessions(ctx: Context = None) -> dict[str, Any]:
         }
 
     except Exception as e:
-        if ctx:
-            await ctx.error(f"Failed to list sessions: {e!s}")
+        logger.error(f"Failed to list sessions: {e!s}")
         return {"success": False, "message": "Failed to list sessions", "error": str(e)}
 
 
@@ -466,16 +459,14 @@ async def close_session(session_id: str, ctx: Context = None) -> dict[str, Any]:
                 success=False, message="Session not found", error="Invalid session ID"
             ).model_dump()
 
-        if ctx:
-            await ctx.info(f"Closed session {session_id}")
+        logger.info(f"Closed session {session_id}")
 
         return OperationResult(
             success=True, message=f"Session {session_id} closed successfully", session_id=session_id
         ).model_dump()
 
     except Exception as e:
-        if ctx:
-            await ctx.error(f"Failed to close session: {e!s}")
+        logger.error(f"Failed to close session: {e!s}")
         return OperationResult(
             success=False, message="Failed to close session", error=str(e)
         ).model_dump()

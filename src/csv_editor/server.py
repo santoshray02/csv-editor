@@ -1,5 +1,6 @@
 """Main FastMCP server for CSV Editor."""
 
+import contextlib
 import functools
 import logging
 from typing import Any
@@ -29,13 +30,45 @@ async def _auto_save_after(session_id: str | None) -> None:
         logger.error(f"Auto-save after operation failed for {session_id}: {e!s}")
 
 
+# Tools whose bodies are synchronous pandas work: run on a worker thread so the event
+# loop stays responsive. Tools that touch auto-save or undo/redo (which use
+# loop-bound asyncio objects) are deliberately absent and run on the main loop.
+OFFLOADED_TOOLS = frozenset(
+    {
+        # I/O
+        "load_csv", "load_csv_from_url", "load_csv_from_content", "export_csv",
+        "get_session_info",
+        # transformations
+        "filter_rows", "sort_data", "select_columns", "rename_columns", "add_column",
+        "remove_columns", "change_column_type", "fill_missing_values",
+        "remove_duplicates", "update_column",
+        # analytics
+        "get_statistics", "get_column_statistics", "get_correlation_matrix",
+        "group_by_aggregate", "get_value_counts", "detect_outliers", "profile_data",
+        # validation
+        "validate_schema", "check_data_quality", "find_anomalies",
+    }
+)  # fmt: skip
+
+
 def tool(fn):
-    """Register ``fn`` as an MCP tool whose result is made JSON-safe (NaN/Inf -> null)."""
+    """Register ``fn`` as an MCP tool.
+
+    Every call is serialised per session, heavy tools run off the event loop, the
+    after-operation auto-save runs, and the result is made JSON-safe (NaN/Inf -> null).
+    """
+    offload = fn.__name__ in OFFLOADED_TOOLS
 
     @functools.wraps(fn)
     async def wrapper(*args, **kwargs):
-        result = await fn(*args, **kwargs)
-        await _auto_save_after(kwargs.get("session_id"))
+        session_id = kwargs.get("session_id")
+        lock = session_lock(session_id)
+        async with lock if lock is not None else contextlib.nullcontext():
+            if offload:
+                result = await run_in_worker(fn, args, kwargs)
+            else:
+                result = await fn(*args, **kwargs)
+            await _auto_save_after(session_id)
         return to_json_safe(result)
 
     return mcp.tool(wrapper)
@@ -45,6 +78,7 @@ def tool(fn):
 from . import __version__
 from .models import get_session_manager
 from .settings import load_settings
+from .utils.concurrency import run_in_worker, session_lock
 from .utils.serialization import to_json_safe
 
 # ============================================================================
@@ -60,8 +94,7 @@ async def health_check(ctx: Context) -> dict[str, Any]:
     try:
         active_sessions = len(session_manager.sessions)
 
-        if ctx:
-            await ctx.info("Health check performed successfully")
+        logger.info("Health check performed successfully")
 
         return {
             "success": True,
@@ -72,16 +105,14 @@ async def health_check(ctx: Context) -> dict[str, Any]:
             "session_ttl_minutes": session_manager.ttl_minutes,
         }
     except Exception as e:
-        if ctx:
-            await ctx.error(f"Health check failed: {e!s}")
+        logger.error(f"Health check failed: {e!s}")
         return {"success": False, "status": "error", "error": str(e)}
 
 
 @tool
 async def get_server_info(ctx: Context) -> dict[str, Any]:
     """Get information about the CSV Editor capabilities."""
-    if ctx:
-        await ctx.info("Server information requested")
+    logger.info("Server information requested")
 
     return {
         "name": "CSV Editor",
