@@ -28,7 +28,7 @@ async def test_list_tools_resources_prompts():
         tools = {t.name for t in await client.list_tools()}
         assert {"load_csv", "export_csv", "add_column", "undo"} <= tools
         templates = await client.list_resource_templates()
-        assert any("csv://" in t.uriTemplate for t in templates)
+        assert any("csv://" in t.uri_template for t in templates)
         prompts = {p.name for p in await client.list_prompts()}
         assert "data_cleaning_prompt" in prompts
 

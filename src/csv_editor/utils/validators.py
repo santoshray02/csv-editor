@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 
 import pandas as pd
 
+from ..settings import load_settings
 from .security import AccessDeniedError, check_url_allowed, resolve_allowed_path
 
 
@@ -32,11 +33,11 @@ def validate_file_path(file_path: str, must_exist: bool = True) -> tuple[bool, s
         if path.suffix.lower() not in valid_extensions:
             return False, f"Invalid file extension. Supported: {valid_extensions}"
 
-        # Check file size (max 1GB)
+        # Check file size (CSV_EDITOR_MAX_FILE_SIZE_MB)
         if must_exist:
-            max_size = 1024 * 1024 * 1024  # 1GB
-            if path.stat().st_size > max_size:
-                return False, "File too large. Maximum size: 1GB"
+            settings = load_settings()
+            if path.stat().st_size > settings.max_file_size_bytes:
+                return False, f"File too large. Maximum size: {settings.max_file_size_mb} MB"
 
         return True, str(path)
 

@@ -108,12 +108,12 @@ async def load_csv(
         ).model_dump()
 
 
-MAX_DOWNLOAD_BYTES = 1024 * 1024 * 1024  # 1GB, same cap as local files
 MAX_REDIRECTS = 5
 
 
 async def _fetch_url_bytes(url: str) -> bytes:
     """GET ``url``, validating the target of every redirect, with a size cap."""
+    max_bytes = load_settings().max_file_size_bytes  # same cap as local files
     async with httpx.AsyncClient(follow_redirects=False, timeout=60.0) as client:
         for _ in range(MAX_REDIRECTS + 1):
             async with client.stream("GET", url) as response:
@@ -127,8 +127,10 @@ async def _fetch_url_bytes(url: str) -> bytes:
                 chunks, total = [], 0
                 async for chunk in response.aiter_bytes():
                     total += len(chunk)
-                    if total > MAX_DOWNLOAD_BYTES:
-                        raise ValueError("Download too large. Maximum size: 1GB")
+                    if total > max_bytes:
+                        raise ValueError(
+                            f"Download too large. Maximum size: {max_bytes // (1024 * 1024)} MB"
+                        )
                     chunks.append(chunk)
                 return b"".join(chunks)
     raise ValueError(f"Too many redirects (>{MAX_REDIRECTS})")

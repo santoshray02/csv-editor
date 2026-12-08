@@ -44,7 +44,7 @@ class TestValidators:
 class TestSessionManager:
     """Test session management."""
 
-    def test_create_session(self):
+    async def test_create_session(self):
         """Test session creation."""
         manager = get_session_manager()
         session_id = manager.create_session()
@@ -53,7 +53,7 @@ class TestSessionManager:
         assert manager.get_session(session_id) is not None
 
         # Cleanup
-        manager.remove_session(session_id)
+        await manager.remove_session(session_id)
 
     async def test_session_cleanup(self):
         """Test session removal."""
@@ -90,7 +90,7 @@ class TestDataOperations:
 
         # Cleanup
         manager = get_session_manager()
-        manager.remove_session(result["session_id"])
+        await manager.remove_session(result["session_id"])
 
     async def test_filter_rows(self, test_session):
         """Test filtering rows."""

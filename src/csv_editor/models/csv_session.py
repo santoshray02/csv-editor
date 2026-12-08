@@ -1,13 +1,13 @@
 """Session management for CSV Editor MCP Server."""
 
 import logging
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
 import pandas as pd
 
-from ..settings import CSVSettings
+from ..settings import CSVSettings, load_settings
 from ..utils.security import AccessDeniedError, resolve_allowed_path
 from .auto_save import AutoSaveConfig, AutoSaveManager
 from .data_models import READ_ONLY_OPERATIONS, ExportFormat, OperationType, SessionInfo
@@ -34,16 +34,20 @@ class CSVSession:
     def __init__(
         self,
         session_id: str | None = None,
-        ttl_minutes: int = 60,
+        ttl_minutes: int | None = None,
         auto_save_config: AutoSaveConfig | None = None,
         enable_history: bool = True,
         history_storage: HistoryStorage = HistoryStorage.JSON,
     ):
         """Initialize a new CSV session."""
         self.session_id = session_id or str(uuid4())
-        self.created_at = datetime.utcnow()
-        self.last_accessed = datetime.utcnow()
-        self.ttl = timedelta(minutes=ttl_minutes)
+        self.created_at = datetime.now(UTC)
+        self.last_accessed = datetime.now(UTC)
+        self.ttl = timedelta(
+            minutes=(
+                ttl_minutes if ttl_minutes is not None else load_settings().session_timeout_minutes
+            )
+        )
         self.df: pd.DataFrame | None = None
         self.original_df: pd.DataFrame | None = None
         self.metadata: dict[str, Any] = {}
@@ -71,11 +75,11 @@ class CSVSession:
 
     def update_access_time(self):
         """Update the last accessed time."""
-        self.last_accessed = datetime.utcnow()
+        self.last_accessed = datetime.now(UTC)
 
     def is_expired(self) -> bool:
         """Check if session has expired."""
-        return datetime.utcnow() - self.last_accessed > self.ttl
+        return datetime.now(UTC) - self.last_accessed > self.ttl
 
     def load_data(self, df: pd.DataFrame, file_path: str | None = None):
         """Load data into the session."""
@@ -115,7 +119,7 @@ class CSVSession:
         # Legacy history (backward compatibility)
         self.operations_history.append(
             {
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
                 "type": op_name,
                 "details": details,
             }
@@ -371,11 +375,14 @@ class CSVSession:
 class SessionManager:
     """Manages multiple CSV sessions."""
 
-    def __init__(self, max_sessions: int = 100, ttl_minutes: int = 60):
-        """Initialize the session manager."""
+    def __init__(self, max_sessions: int | None = None, ttl_minutes: int | None = None):
+        """Initialize the session manager (defaults from CSV_EDITOR_* settings)."""
+        settings = load_settings()
         self.sessions: dict[str, CSVSession] = {}
-        self.max_sessions = max_sessions
-        self.ttl_minutes = ttl_minutes
+        self.max_sessions = max_sessions if max_sessions is not None else settings.max_sessions
+        self.ttl_minutes = (
+            ttl_minutes if ttl_minutes is not None else settings.session_timeout_minutes
+        )
         self.sessions_to_cleanup: set = set()
 
     def create_session(self) -> str:

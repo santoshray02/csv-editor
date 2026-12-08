@@ -290,8 +290,9 @@ anomalies = find_anomalies(methods=["statistical", "pattern"])
 
 | Variable | Default | Description |
 |---|---|---|
-| `CSV_MAX_FILE_SIZE` | `1024` (MB) | Maximum file size (megabytes) |
-| `CSV_SESSION_TIMEOUT` | `60` (minutes) | Session timeout |
+| `CSV_EDITOR_MAX_FILE_SIZE_MB` | `1024` | Maximum file or download size in MB (legacy name `CSV_MAX_FILE_SIZE` still works) |
+| `CSV_EDITOR_SESSION_TIMEOUT_MINUTES` | `60` | Idle minutes before a session expires (legacy name `CSV_SESSION_TIMEOUT` still works) |
+| `CSV_EDITOR_MAX_SESSIONS` | `100` | Maximum concurrent sessions. The oldest is evicted when full. |
 | `CSV_EDITOR_CSV_HISTORY_DIR` | `.csv_history` | Directory for persisted operation history |
 | `CSV_EDITOR_ALLOWED_DIRS` | current working directory | Directories the server may read from and write to. Separate entries with `;` on Windows and `:` elsewhere. Symlinks are resolved before the check. |
 | `CSV_EDITOR_ALLOW_PRIVATE_URLS` | `false` | Allow `load_csv_from_url` to fetch loopback, private and link-local addresses |
@@ -342,7 +343,7 @@ pipx install git+https://github.com/santoshray02/csv-editor.git
 ### From PyPI
 ```bash
 pip install csv-editor-mcp            # latest
-pip install csv-editor-mcp==2.2.0 # pinned
+pip install csv-editor-mcp==2.3.0 # pinned
 # Or with uv:
 uv tool install csv-editor-mcp
 ```

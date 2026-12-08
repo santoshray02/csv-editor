@@ -2,7 +2,6 @@
 
 import functools
 import logging
-import os
 from typing import Any
 
 from fastmcp import Context, FastMCP
@@ -45,6 +44,7 @@ def tool(fn):
 # Import our models
 from . import __version__
 from .models import get_session_manager
+from .settings import load_settings
 from .utils.serialization import to_json_safe
 
 # ============================================================================
@@ -118,8 +118,8 @@ async def get_server_info(ctx: Context) -> dict[str, Any]:
             "session_management": ["multi_session_support", "session_isolation", "auto_cleanup"],
         },
         "supported_formats": ["csv", "tsv", "json", "excel", "parquet", "html", "markdown"],
-        "max_file_size_mb": int(os.getenv("CSV_MAX_FILE_SIZE", "1024")),
-        "session_timeout_minutes": int(os.getenv("CSV_SESSION_TIMEOUT", "60")),
+        "max_file_size_mb": load_settings().max_file_size_mb,
+        "session_timeout_minutes": load_settings().session_timeout_minutes,
     }
 
 

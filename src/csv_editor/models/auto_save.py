@@ -3,7 +3,7 @@
 import asyncio
 import logging
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -112,7 +112,7 @@ class AutoSaveManager:
         self.session_id = session_id
         self.config = config
         self.original_file_path = original_file_path
-        self.last_save = datetime.utcnow()
+        self.last_save = datetime.now(UTC)
         self.save_count = 0
         self.periodic_task: asyncio.Task | None = None
         self._lock = asyncio.Lock()
@@ -156,7 +156,7 @@ class AutoSaveManager:
                 result = await save_callback(save_path, self.config.format, self.config.encoding)
 
                 if result.get("success"):
-                    self.last_save = datetime.utcnow()
+                    self.last_save = datetime.now(UTC)
                     self.save_count += 1
 
                     # Clean up old backups if needed
@@ -201,7 +201,7 @@ class AutoSaveManager:
             return os.path.join(self.config.backup_dir, f"session_{self.session_id}_autosave.csv")
 
         elif self.config.strategy == AutoSaveStrategy.BACKUP:
-            timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+            timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
             filename = f"backup_{self.session_id}_{timestamp}.{self.config.format.value}"
             return os.path.join(self.config.backup_dir, filename)
 

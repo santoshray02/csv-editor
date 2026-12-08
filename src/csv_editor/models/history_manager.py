@@ -3,7 +3,7 @@
 import json
 import logging
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -22,6 +22,11 @@ class HistoryStorage(str, Enum):
     JSON = "json"  # Save as JSON file
     PICKLE = "pickle"  # Deprecated in 2.0.1: treated as JSON (pickle is unsafe to load)
     SQLITE = "sqlite"  # Save in SQLite database (future)
+
+
+def _as_utc(ts: datetime) -> datetime:
+    """History written before 2.3.0 stored naive UTC timestamps; make them aware."""
+    return ts.replace(tzinfo=UTC) if ts.tzinfo is None else ts
 
 
 class OperationHistory:
@@ -63,7 +68,7 @@ class OperationHistory:
         return cls(
             operation_id=data["operation_id"],
             operation_type=data["operation_type"],
-            timestamp=datetime.fromisoformat(data["timestamp"]),
+            timestamp=_as_utc(datetime.fromisoformat(data["timestamp"])),
             details=data["details"],
             data_snapshot=data_snapshot,
             metadata=data.get("metadata", {}),
@@ -179,7 +184,7 @@ class HistoryManager:
                 "session_id": self.session_id,
                 "history": [h.to_dict() for h in self.history],
                 "current_index": self.current_index,
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             }
 
             with open(history_file, "w", encoding="utf-8") as f:
@@ -210,7 +215,7 @@ class HistoryManager:
             self.history = self.history[: self.current_index + 1]
 
         # Generate operation ID
-        operation_id = f"{self.session_id}_{datetime.utcnow().strftime('%Y%m%d_%H%M%S_%f')}"
+        operation_id = f"{self.session_id}_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S_%f')}"
 
         # Determine if we should take a snapshot
         take_snapshot = (
@@ -223,7 +228,7 @@ class HistoryManager:
         operation = OperationHistory(
             operation_id=operation_id,
             operation_type=operation_type,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(UTC),
             details=details,
             data_snapshot=current_data.copy() if take_snapshot else None,
             metadata=metadata,
@@ -397,7 +402,7 @@ class HistoryManager:
             if format == "json":
                 data = {
                     "session_id": self.session_id,
-                    "exported_at": datetime.utcnow().isoformat(),
+                    "exported_at": datetime.now(UTC).isoformat(),
                     "total_operations": len(self.history),
                     "current_position": self.current_index,
                     "operations": self.get_history(),

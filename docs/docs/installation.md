@@ -68,8 +68,8 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
       "args": ["tool", "run", "csv-editor-mcp"],
       "cwd": "/path/to/csv-editor",
       "env": {
-        "CSV_MAX_FILE_SIZE": "1073741824",
-        "CSV_SESSION_TIMEOUT": "3600"
+        "CSV_EDITOR_ALLOWED_DIRS": "/path/to/your/data",
+        "CSV_EDITOR_MAX_FILE_SIZE_MB": "1024"
       }
     }
   }
@@ -87,8 +87,8 @@ Edit `%APPDATA%\Claude\claude_desktop_config.json`:
       "args": ["tool", "run", "csv-editor-mcp"],
       "cwd": "C:\\path\\to\\csv-editor",
       "env": {
-        "CSV_MAX_FILE_SIZE": "1073741824",
-        "CSV_SESSION_TIMEOUT": "3600"
+        "CSV_EDITOR_ALLOWED_DIRS": "/path/to/your/data",
+        "CSV_EDITOR_MAX_FILE_SIZE_MB": "1024"
       }
     }
   }
@@ -106,8 +106,8 @@ Edit `~/.config/Claude/claude_desktop_config.json`:
       "args": ["tool", "run", "csv-editor-mcp"],
       "cwd": "/home/user/csv-editor",
       "env": {
-        "CSV_MAX_FILE_SIZE": "1073741824",
-        "CSV_SESSION_TIMEOUT": "3600"
+        "CSV_EDITOR_ALLOWED_DIRS": "/path/to/your/data",
+        "CSV_EDITOR_MAX_FILE_SIZE_MB": "1024"
       }
     }
   }
@@ -186,11 +186,20 @@ Configure CSV Editor behavior with these environment variables:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CSV_MAX_FILE_SIZE` | 1GB | Maximum file size in bytes |
-| `CSV_SESSION_TIMEOUT` | 3600 | Session timeout in seconds |
-| `CSV_CHUNK_SIZE` | 10000 | Rows per processing chunk |
-| `CSV_AUTO_SAVE` | true | Enable auto-save by default |
-| `CSV_LOG_LEVEL` | INFO | Logging level |
+| `CSV_EDITOR_ALLOWED_DIRS` | working directory | Directories the server may read and write. Separate entries with `;` on Windows and `:` elsewhere. |
+| `CSV_EDITOR_ALLOW_PRIVATE_URLS` | `false` | Allow URL loads from loopback, private and link-local hosts |
+| `CSV_EDITOR_MAX_FILE_SIZE_MB` | `1024` | Maximum file or download size in MB (legacy name: `CSV_MAX_FILE_SIZE`) |
+| `CSV_EDITOR_SESSION_TIMEOUT_MINUTES` | `60` | Idle minutes before a session expires (legacy name: `CSV_SESSION_TIMEOUT`) |
+| `CSV_EDITOR_MAX_SESSIONS` | `100` | Maximum concurrent sessions. The oldest is evicted when full. |
+| `CSV_EDITOR_PREVIEW_ROWS` | `5` | Sample rows in load results |
+| `CSV_EDITOR_MAX_RESULT_ROWS` | `1000` | Most rows a tool returns inline |
+| `CSV_EDITOR_AUTO_SAVE` | `false` | Turn on after-operation auto-save for new sessions |
+| `CSV_EDITOR_AUTO_SAVE_STRATEGY` | `backup` | `backup`, `versioned`, `overwrite` or `custom` |
+| `CSV_EDITOR_CSV_HISTORY_DIR` | `.csv_history` | Persisted operation history |
+| `CSV_EDITOR_BACKUP_DIR` | `.csv_backups` | Auto-save backups |
+| `CSV_EDITOR_EXPORT_DIR` | system temp directory | Default export location |
+
+Logging is set with the `--log-level` command-line flag.
 
 ## Verification
 

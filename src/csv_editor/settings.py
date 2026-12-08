@@ -17,6 +17,11 @@ Variable                               Default                 Purpose
 ``CSV_EDITOR_MAX_RESULT_ROWS``         ``1000``                Max rows any tool returns inline
 ``CSV_EDITOR_AUTO_SAVE``               ``false``               Auto-save new sessions after each edit
 ``CSV_EDITOR_AUTO_SAVE_STRATEGY``      ``backup``              backup | versioned | overwrite | custom
+``CSV_EDITOR_MAX_FILE_SIZE_MB``        ``1024``                Max size of a loaded file or download
+                                                               (legacy alias: ``CSV_MAX_FILE_SIZE``)
+``CSV_EDITOR_SESSION_TIMEOUT_MINUTES`` ``60``                  Idle time before a session expires
+                                                               (legacy alias: ``CSV_SESSION_TIMEOUT``)
+``CSV_EDITOR_MAX_SESSIONS``            ``100``                 Concurrent sessions (oldest evicted)
 =====================================  ======================  =====================================
 """
 
@@ -24,7 +29,7 @@ import tempfile
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -40,8 +45,25 @@ class CSVSettings(BaseSettings):
     max_result_rows: int = Field(default=1000, ge=1)
     auto_save: bool = False
     auto_save_strategy: Literal["backup", "versioned", "overwrite", "custom"] = "backup"
+    max_file_size_mb: int = Field(
+        default=1024,
+        ge=1,
+        validation_alias=AliasChoices("CSV_EDITOR_MAX_FILE_SIZE_MB", "CSV_MAX_FILE_SIZE"),
+    )
+    session_timeout_minutes: int = Field(
+        default=60,
+        ge=1,
+        validation_alias=AliasChoices("CSV_EDITOR_SESSION_TIMEOUT_MINUTES", "CSV_SESSION_TIMEOUT"),
+    )
+    max_sessions: int = Field(default=100, ge=1)
 
-    model_config = SettingsConfigDict(env_prefix="CSV_EDITOR_", case_sensitive=False)
+    model_config = SettingsConfigDict(
+        env_prefix="CSV_EDITOR_", case_sensitive=False, populate_by_name=True
+    )
+
+    @property
+    def max_file_size_bytes(self) -> int:
+        return self.max_file_size_mb * 1024 * 1024
 
     def resolved_export_dir(self) -> Path:
         return (

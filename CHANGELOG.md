@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0] - 2026-12-08
+
+### Fixed
+- **`CSV_MAX_FILE_SIZE` and `CSV_SESSION_TIMEOUT` now take effect.** They were documented and shown by `get_server_info`, but the code always used 1 GB and 60 minutes. Their canonical names are now `CSV_EDITOR_MAX_FILE_SIZE_MB` and `CSV_EDITOR_SESSION_TIMEOUT_MINUTES`; the old names still work. The size limit applies to local files and URL downloads.
+- Replaced the deprecated `datetime.utcnow()` with timezone-aware UTC timestamps. Naive timestamps in history files from older versions are read as UTC.
+- Test suite: every `remove_session` call is awaited, and the suite runs clean under `-W error::DeprecationWarning`.
+
+### Added
+- `CSV_EDITOR_MAX_SESSIONS` (default 100).
+
+### Docs
+- Replaced the environment-variable tables in `MCP_CONFIG.md` and the docs site. They listed variables that never existed (`CSV_CHUNK_SIZE`, `CSV_AUTO_SAVE`, `CSV_MAX_SESSIONS`, `CSV_LOG_LEVEL`, `CSV_TEMP_DIR`, `CSV_ENABLE_PROFILING`, `CSV_CACHE_SIZE`) and inconsistent units.
+
 ## [2.2.0] - 2026-12-08
 
 ### Changed (behaviour)
