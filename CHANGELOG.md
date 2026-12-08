@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Docs
+- **The docs site builds again.** The Docusaurus build failed on about 40 broken links to API pages and tutorials that were never written. `scripts/gen_api_docs.py` now generates the API reference (one page per category, with each tool's description, behaviour hints and parameters) from the live tool definitions, and `tests/test_api_docs.py` fails if it goes stale. Added an Examples page.
+- Removed `examples/test_default_autosave.py`, which asserted the pre-2.2.0 default that auto-save is on.
+
 ## [2.6.0] - 2026-12-08
 
 ### Fixed

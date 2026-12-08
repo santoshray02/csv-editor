@@ -353,9 +353,9 @@ export_csv(sid, "api_response.json", format="json")  # For API
 
 Congratulations! You've learned the basics of CSV Editor. Continue with:
 
-- [Advanced Filtering](./advanced-filtering) - Complex multi-condition filters
-- [Data Transformation](./data-transformation) - Advanced column operations
-- [Statistical Analysis](./statistical-analysis) - In-depth analytics
+- [Filtering](../api/manipulation#filter_rows) - Complex multi-condition filters
+- [Data manipulation](../api/manipulation) - Advanced column operations
+- [Analysis](../api/analysis) - In-depth analytics
 - [API Reference](../api/overview) - Complete tool documentation
 
 ## Need Help?

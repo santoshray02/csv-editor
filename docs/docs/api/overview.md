@@ -12,56 +12,57 @@ CSV Editor provides a comprehensive set of tools for CSV manipulation through th
 ### 📁 I/O Operations
 Tools for loading and exporting CSV data in various formats.
 
-- [load_csv](./io/load-csv) - Load CSV from file
-- [load_csv_from_url](./io/load-url) - Load CSV from URL
-- [load_csv_from_content](./io/load-content) - Load CSV from string
-- [export_csv](./io/export) - Export to various formats
-- [get_session_info](./io/session-info) - Get session details
-- [list_sessions](./io/list-sessions) - List active sessions
-- [close_session](./io/close-session) - Close a session
+- [load_csv](./io#load_csv) - Load CSV from file
+- [load_file](./io#load_file) - Load CSV, TSV, Excel, Parquet or JSON
+- [load_csv_from_url](./io#load_csv_from_url) - Load CSV from URL
+- [load_csv_from_content](./io#load_csv_from_content) - Load CSV from string
+- [export_csv](./io#export_csv) - Export to various formats
+- [get_session_info](./io#get_session_info) - Get session details
+- [list_sessions](./io#list_sessions) - List active sessions
+- [close_session](./io#close_session) - Close a session
 
 ### 🔧 Data Manipulation
 Tools for transforming and modifying CSV data.
 
-- [filter_rows](./manipulation/filter) - Filter with conditions
-- [sort_data](./manipulation/sort) - Sort by columns
-- [select_columns](./manipulation/select) - Select specific columns
-- [rename_columns](./manipulation/rename) - Rename columns
-- [add_column](./manipulation/add-column) - Add new columns
-- [remove_columns](./manipulation/remove) - Remove columns
-- [update_column](./manipulation/update) - Update column values
-- [change_column_type](./manipulation/change-type) - Convert data types
-- [fill_missing_values](./manipulation/fill-missing) - Handle nulls
-- [remove_duplicates](./manipulation/remove-duplicates) - Deduplicate
+- [filter_rows](./manipulation#filter_rows) - Filter with conditions
+- [sort_data](./manipulation#sort_data) - Sort by columns
+- [select_columns](./manipulation#select_columns) - Select specific columns
+- [rename_columns](./manipulation#rename_columns) - Rename columns
+- [add_column](./manipulation#add_column) - Add new columns
+- [remove_columns](./manipulation#remove_columns) - Remove columns
+- [update_column](./manipulation#update_column) - Update column values
+- [change_column_type](./manipulation#change_column_type) - Convert data types
+- [fill_missing_values](./manipulation#fill_missing_values) - Handle nulls
+- [remove_duplicates](./manipulation#remove_duplicates) - Deduplicate
 
 ### 📊 Analysis
 Tools for statistical analysis and data exploration.
 
-- [get_statistics](./analysis/statistics) - Statistical summary
-- [get_column_statistics](./analysis/column-stats) - Column statistics
-- [get_correlation_matrix](./analysis/correlation) - Correlation analysis
-- [group_by_aggregate](./analysis/group-by) - Group operations
-- [get_value_counts](./analysis/value-counts) - Frequency counts
-- [detect_outliers](./analysis/outliers) - Find outliers
-- [profile_data](./analysis/profile) - Data profiling
+- [get_statistics](./analysis#get_statistics) - Statistical summary
+- [get_column_statistics](./analysis#get_column_statistics) - Column statistics
+- [get_correlation_matrix](./analysis#get_correlation_matrix) - Correlation analysis
+- [group_by_aggregate](./analysis#group_by_aggregate) - Group operations
+- [get_value_counts](./analysis#get_value_counts) - Frequency counts
+- [detect_outliers](./analysis#detect_outliers) - Find outliers
+- [profile_data](./analysis#profile_data) - Data profiling
 
 ### ✅ Validation
 Tools for data quality and validation.
 
-- [validate_schema](./validation/schema) - Schema validation
-- [check_data_quality](./validation/quality) - Quality metrics
-- [find_anomalies](./validation/anomalies) - Anomaly detection
+- [validate_schema](./validation#validate_schema) - Schema validation
+- [check_data_quality](./validation#check_data_quality) - Quality metrics
+- [find_anomalies](./validation#find_anomalies) - Anomaly detection
 
 ### 💾 Auto-Save & History
 Tools for persistence and version control.
 
-- [configure_auto_save](./persistence/auto-save) - Configure auto-save
-- [get_auto_save_status](./persistence/auto-save-status) - Check status
-- [trigger_manual_save](./persistence/manual-save) - Manual save
-- [undo](./persistence/undo) - Undo last operation
-- [redo](./persistence/redo) - Redo operation
-- [get_history](./persistence/history) - View history
-- [restore_to_operation](./persistence/restore) - Time travel
+- [configure_auto_save](./persistence#configure_auto_save) - Configure auto-save
+- [get_auto_save_status](./persistence#get_auto_save_status) - Check status
+- [trigger_manual_save](./persistence#trigger_manual_save) - Manual save
+- [undo](./persistence#undo) - Undo last operation
+- [redo](./persistence#redo) - Redo operation
+- [get_history](./persistence#get_history) - View history
+- [restore_to_operation](./persistence#restore_to_operation) - Time travel
 
 ## Common Patterns
 
