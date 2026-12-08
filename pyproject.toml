@@ -103,7 +103,7 @@ test = [
     "faker>=30.0.0",  # Generate test data
 ]
 all = [
-    "csv-editor[performance,dev,docs,test]",
+    "csv-editor-mcp[performance,dev,docs,test]",
 ]
 
 [project.urls]
