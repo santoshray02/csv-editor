@@ -9,9 +9,9 @@ This guide covers publishing your CSV Editor package to PyPI and other repositor
 - **Easy installation** via `pip install csv-editor`
 - **Automatic dependency management**
 
-### 2. GitHub Packages
-- **Backup distribution** and enterprise use
-- **Integration** with GitHub ecosystem
+### 2. GitHub Release assets
+- **Backup distribution**: `.github/workflows/release-assets.yml` attaches the wheel and sdist to every GitHub Release
+- GitHub Packages has no Python registry, so it is not used
 
 ### 3. Conda-Forge (Future)
 - **Scientific Python community**

@@ -1,0 +1,41 @@
+name: Attach release assets
+
+# Builds the wheel and sdist and attaches them to the GitHub Release, so every
+# release is installable even without PyPI:
+#   pip install https://github.com/santoshray02/csv-editor/releases/download/<tag>/<wheel>
+# (GitHub Packages has no Python registry, so this replaces the old
+# "Publish to GitHub Packages" workflow, which actually uploaded to PyPI.)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to attach assets to (e.g. v2.1.0)"
+        required: true
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b  # v8.1.0
+
+      - name: Build package
+        run: uv build
+
+      - name: Check package
+        run: uvx twine check --strict dist/*
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
