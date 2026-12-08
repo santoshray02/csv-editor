@@ -22,6 +22,9 @@ Variable                               Default                 Purpose
 ``CSV_EDITOR_SESSION_TIMEOUT_MINUTES`` ``60``                  Idle time before a session expires
                                                                (legacy alias: ``CSV_SESSION_TIMEOUT``)
 ``CSV_EDITOR_MAX_SESSIONS``            ``100``                 Concurrent sessions (oldest evicted)
+``CSV_EDITOR_MAX_HISTORY``             ``100``                 Undo steps kept per session
+``CSV_EDITOR_HISTORY_MEMORY_MB``       ``512``                 Snapshot memory per session; oldest
+                                                               undo steps are dropped beyond it
 =====================================  ======================  =====================================
 """
 
@@ -56,6 +59,8 @@ class CSVSettings(BaseSettings):
         validation_alias=AliasChoices("CSV_EDITOR_SESSION_TIMEOUT_MINUTES", "CSV_SESSION_TIMEOUT"),
     )
     max_sessions: int = Field(default=100, ge=1)
+    max_history: int = Field(default=100, ge=1)
+    history_memory_mb: int = Field(default=512, ge=1)
 
     model_config = SettingsConfigDict(
         env_prefix="CSV_EDITOR_", case_sensitive=False, populate_by_name=True

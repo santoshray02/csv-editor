@@ -100,7 +100,7 @@ class TestCSVSettingsIntegration:
                     assert session.history_manager.history_dir == temp_dir
                     assert session.history_manager.session_id == session.session_id
                     assert session.history_manager.enable_snapshots is True
-                    assert session.history_manager.snapshot_interval == 5
+                    assert session.history_manager.snapshot_interval == 1  # exact undo
 
     def test_settings_are_configurable(self):
         """Test that settings can be configured multiple ways."""

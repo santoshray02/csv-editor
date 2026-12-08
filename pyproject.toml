@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "csv-editor-mcp"
-version = "2.5.0"
+version = "2.6.0"
 description = "MCP server for comprehensive CSV file operations with pandas-based tools"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -74,7 +74,7 @@ performance = [
 ]
 dev = [
     "pytest>=8.3.0",
-    "pytest-asyncio>=0.24.0",
+    "pytest-asyncio>=1.0",
     "pytest-cov>=5.0.0",
     "pytest-mock>=3.14.0",
     "pytest-benchmark>=5.0.0",
@@ -97,7 +97,7 @@ docs = [
 ]
 test = [
     "pytest>=8.3.0",
-    "pytest-asyncio>=0.24.0",
+    "pytest-asyncio>=1.0",
     "pytest-cov>=5.0.0",
     "pytest-mock>=3.14.0",
     "pytest-benchmark>=5.0.0",

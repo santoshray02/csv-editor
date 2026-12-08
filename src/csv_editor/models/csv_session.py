@@ -68,7 +68,6 @@ class CSVSession:
                 storage_type=history_storage if enable_history else HistoryStorage.MEMORY,
                 history_dir=settings.csv_history_dir,
                 enable_snapshots=True,
-                snapshot_interval=5,  # Take snapshot every 5 operations
             )
             if enable_history
             else None
@@ -127,8 +126,12 @@ class CSVSession:
         )
         self.update_access_time()
 
-        # New persistent history
-        if self.history_manager and self.df is not None:
+        # Undo history records the initial load and data changes only: undoing must
+        # revert the last *change*, not a statistics call.
+        read_only = op_name != OperationType.LOAD.value and op_name in {
+            op.value for op in READ_ONLY_OPERATIONS
+        }
+        if self.history_manager and self.df is not None and not read_only:
             self.history_manager.add_operation(
                 operation_type=op_name,
                 details=details,

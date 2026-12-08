@@ -30,3 +30,27 @@ jobs:
 
       - name: Run pytest
         run: uv run pytest tests/ -v --tb=short
+
+  # Guard the declared dependency floors (pandas 2.2, numpy 2.1, FastMCP 4.2.7, ...):
+  # the matrix above always resolves the newest versions (pandas 3.x).
+  pytest-lowest-deps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b  # v8.1.0
+
+      - name: Sync lowest direct dependencies
+        run: uv sync --extra test --resolution lowest-direct
+
+      - name: Show resolved versions
+        run: uv run python -c "import pandas, numpy, fastmcp; print('pandas', pandas.__version__, 'numpy', numpy.__version__, 'fastmcp', fastmcp.__version__)"
+
+      - name: Run pytest
+        run: uv run pytest tests/ -v --tb=short

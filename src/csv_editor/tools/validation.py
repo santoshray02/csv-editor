@@ -629,7 +629,8 @@ async def find_anomalies(
                     z_threshold = 3 * (
                         1 - sensitivity + 0.5
                     )  # Adjust threshold based on sensitivity
-                    z_anomalies = df.index[z_scores > z_threshold].tolist()
+                    # z_scores is indexed like col_data (NaNs dropped), not like df
+                    z_anomalies = z_scores[z_scores > z_threshold].index.tolist()
 
                     # IQR method
                     Q1 = col_data.quantile(0.25)

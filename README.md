@@ -15,7 +15,14 @@
   <img width="380" height="200" src="https://glama.ai/mcp/servers/@santoshray02/csv-editor/badge" alt="CSV Editor MCP server" />
 </a>
 
-## 🆕 What's new in v2.5.0
+## 🆕 What's new in v2.6.0
+
+- **Exact undo/redo.** Each undo reverts exactly one data change. Before, undo could silently jump back several steps. Read-only calls no longer use up undo steps.
+- `find_anomalies` no longer crashes on columns with missing values.
+- Works with both pandas 2.2+ and pandas 3, and CI tests both ends.
+- Every one of the 40 tools is tested end to end.
+
+## What's new in v2.5.0
 
 - **`load_file`:** load Excel (.xlsx, choose a sheet), Parquet, JSON and JSON Lines as well as CSV and TSV. The format is detected from the extension. Excel XML is parsed with `defusedxml`.
 - **Tool annotations:** all 40 tools declare whether they are read-only, destructive, idempotent or reach the open web, so MCP clients can skip confirmations for safe tools and ask before risky ones.
@@ -307,6 +314,8 @@ Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempote
 | `CSV_EDITOR_MAX_FILE_SIZE_MB` | `1024` | Maximum file or download size in MB (legacy name `CSV_MAX_FILE_SIZE` still works) |
 | `CSV_EDITOR_SESSION_TIMEOUT_MINUTES` | `60` | Idle minutes before a session expires (legacy name `CSV_SESSION_TIMEOUT` still works) |
 | `CSV_EDITOR_MAX_SESSIONS` | `100` | Maximum concurrent sessions. The oldest is evicted when full. |
+| `CSV_EDITOR_MAX_HISTORY` | `100` | Undo steps kept per session |
+| `CSV_EDITOR_HISTORY_MEMORY_MB` | `512` | Snapshot memory per session for undo. The oldest steps are dropped beyond this. |
 | `CSV_EDITOR_CSV_HISTORY_DIR` | `.csv_history` | Directory for persisted operation history |
 | `CSV_EDITOR_ALLOWED_DIRS` | current working directory | Directories the server may read from and write to. Separate entries with `;` on Windows and `:` elsewhere. Symlinks are resolved before the check. |
 | `CSV_EDITOR_ALLOW_PRIVATE_URLS` | `false` | Allow `load_csv_from_url` to fetch loopback, private and link-local addresses |
@@ -357,7 +366,7 @@ pipx install git+https://github.com/santoshray02/csv-editor.git
 ### From PyPI
 ```bash
 pip install csv-editor-mcp            # latest
-pip install csv-editor-mcp==2.5.0 # pinned
+pip install csv-editor-mcp==2.6.0 # pinned
 # Or with uv:
 uv tool install csv-editor-mcp
 ```

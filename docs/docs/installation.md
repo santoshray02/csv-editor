@@ -191,6 +191,8 @@ Configure CSV Editor behavior with these environment variables:
 | `CSV_EDITOR_MAX_FILE_SIZE_MB` | `1024` | Maximum file or download size in MB (legacy name: `CSV_MAX_FILE_SIZE`) |
 | `CSV_EDITOR_SESSION_TIMEOUT_MINUTES` | `60` | Idle minutes before a session expires (legacy name: `CSV_SESSION_TIMEOUT`) |
 | `CSV_EDITOR_MAX_SESSIONS` | `100` | Maximum concurrent sessions. The oldest is evicted when full. |
+| `CSV_EDITOR_MAX_HISTORY` | `100` | Undo steps kept per session |
+| `CSV_EDITOR_HISTORY_MEMORY_MB` | `512` | Snapshot memory per session for undo |
 | `CSV_EDITOR_PREVIEW_ROWS` | `5` | Sample rows in load results |
 | `CSV_EDITOR_MAX_RESULT_ROWS` | `1000` | Most rows a tool returns inline |
 | `CSV_EDITOR_AUTO_SAVE` | `false` | Turn on after-operation auto-save for new sessions |

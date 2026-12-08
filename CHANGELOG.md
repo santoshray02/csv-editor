@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.0] - 2026-12-08
+
+### Fixed
+- **Undo, redo and restore are exact.** A data snapshot was only taken every 5 operations, and undo restored the nearest earlier snapshot. Undo therefore silently reverted several changes at once, and redo could land on the wrong state. Every data change is now snapshotted. Undo, redo and `restore_to_operation` either return the exact state or refuse and change nothing.
+- **Undo reverts the last data change.** Read-only calls (statistics, profiling, validation) no longer create undo entries, so undoing after a `get_statistics` call no longer does nothing.
+- **`find_anomalies` crashed on any column with missing values** ("Boolean index has wrong length"): z-scores computed on non-null values were used to index every row.
+- Removed the deprecated custom `event_loop` fixture from the tests, which broke pytest-asyncio before 1.0.
+
+### Added
+- `CSV_EDITOR_MAX_HISTORY` (default 100) and `CSV_EDITOR_HISTORY_MEMORY_MB` (default 512): undo depth and per-session snapshot memory. When a limit is reached, the oldest steps are dropped.
+- `tests/test_all_tools.py` calls all 40 tools end to end and fails if a new tool has no coverage. It found the two bugs above.
+- CI job `pytest-lowest-deps` runs the suite on the lowest allowed versions (pandas 2.2.3, numpy 2.1.3, FastMCP 4.2.7); the main matrix runs the newest (pandas 3.x). Both are supported.
+
+### Changed
+- Test extra requires `pytest-asyncio>=1.0`.
+
 ## [2.5.0] - 2026-12-08
 
 ### Added

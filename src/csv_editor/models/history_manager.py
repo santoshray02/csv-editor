@@ -83,18 +83,24 @@ class HistoryManager:
         session_id: str,
         storage_type: HistoryStorage = HistoryStorage.MEMORY,
         history_dir: str | None = None,
-        max_history: int = 100,
+        max_history: int | None = None,  # default: CSV_EDITOR_MAX_HISTORY
         enable_snapshots: bool = True,
-        snapshot_interval: int = 5,  # Take snapshot every N operations
+        snapshot_interval: int = 1,  # 1 = exact undo; larger values save memory but
+        # make undo/redo refuse to step onto operations without a snapshot
+        max_snapshot_mb: int | None = None,  # default: CSV_EDITOR_HISTORY_MEMORY_MB
     ):
         """Initialize history manager."""
+        settings = load_settings()
         self.session_id = session_id
         if storage_type == HistoryStorage.PICKLE:
             logger.warning("HistoryStorage.PICKLE is deprecated and unsafe; using JSON instead")
             storage_type = HistoryStorage.JSON
         self.storage_type = storage_type
-        self.history_dir = history_dir or load_settings().csv_history_dir
-        self.max_history = max_history
+        self.history_dir = history_dir or settings.csv_history_dir
+        self.max_history = max_history if max_history is not None else settings.max_history
+        self.max_snapshot_bytes = (
+            max_snapshot_mb if max_snapshot_mb is not None else settings.history_memory_mb
+        ) * (1024 * 1024)
         self.enable_snapshots = enable_snapshots
         self.snapshot_interval = snapshot_interval
 
@@ -217,12 +223,18 @@ class HistoryManager:
         # Generate operation ID
         operation_id = f"{self.session_id}_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S_%f')}"
 
-        # Determine if we should take a snapshot
+        # Snapshot policy. Undo/redo/restore are only exact when every entry has a
+        # snapshot of the data *after* that operation, so the default interval is 1.
         take_snapshot = (
             self.enable_snapshots
             and current_data is not None
             and (len(self.history) % self.snapshot_interval == 0 or len(self.history) == 0)
         )
+        if take_snapshot:
+            metadata = {
+                **(metadata or {}),
+                "snapshot_bytes": int(current_data.memory_usage(deep=True).sum()),
+            }
 
         # Create operation entry
         operation = OperationHistory(
@@ -238,8 +250,11 @@ class HistoryManager:
         self.history.append(operation)
         self.current_index += 1
 
-        # Trim history if exceeds max
-        if len(self.history) > self.max_history:
+        # Trim history: by entry count, then by snapshot memory. The newest entry is
+        # always kept; dropped entries simply can no longer be undone to.
+        while len(self.history) > 1 and (
+            len(self.history) > self.max_history or self._snapshot_bytes() > self.max_snapshot_bytes
+        ):
             removed = self.history.pop(0)
             self.current_index -= 1
 
@@ -248,6 +263,7 @@ class HistoryManager:
                 snapshot_file = self._get_snapshot_file_path(removed.operation_id)
                 if os.path.exists(snapshot_file):
                     os.remove(snapshot_file)
+        self._sync_redo_stack()
 
         # Save to persistent storage
         if self.storage_type != HistoryStorage.MEMORY:
@@ -256,67 +272,57 @@ class HistoryManager:
         logger.info(f"Added operation {operation_id}: {operation_type}")
         return operation_id
 
+    def _snapshot_bytes(self) -> int:
+        return sum(
+            h.metadata.get("snapshot_bytes", 0) for h in self.history if h.data_snapshot is not None
+        )
+
+    def _sync_redo_stack(self) -> None:
+        """Redo targets are the entries after the current position (next one last)."""
+        self.redo_stack = list(reversed(self.history[self.current_index + 1 :]))
+
+    def _state_at(self, index: int) -> pd.DataFrame | None:
+        """The exact data after operation ``index``, or None if no snapshot exists."""
+        if 0 <= index < len(self.history) and self.history[index].data_snapshot is not None:
+            return self.history[index].data_snapshot.copy()
+        return None
+
     def can_undo(self) -> bool:
-        """Check if undo is possible."""
-        return self.current_index >= 0
+        """Undo needs an earlier state that was captured exactly."""
+        return self.current_index > 0 and self._state_at(self.current_index - 1) is not None
 
     def can_redo(self) -> bool:
         """Check if redo is possible."""
-        return len(self.redo_stack) > 0
+        return self._state_at(self.current_index + 1) is not None
 
     def undo(self) -> tuple[OperationHistory | None, pd.DataFrame | None]:
-        """Undo the last operation and return the previous state."""
+        """Undo the last operation, returning it and the exact previous state.
+
+        Returns ``(None, None)`` and changes nothing if the previous state is unknown.
+        """
         if not self.can_undo():
             return None, None
-
-        # Move current operation to redo stack
-        current_op = self.history[self.current_index]
-        self.redo_stack.append(current_op)
-
-        # Move index back
+        undone = self.history[self.current_index]
+        state = self._state_at(self.current_index - 1)
         self.current_index -= 1
-
-        # Find the most recent snapshot before current position
-        snapshot = None
-        for i in range(self.current_index, -1, -1):
-            if self.history[i].data_snapshot is not None:
-                snapshot = self.history[i].data_snapshot.copy()
-                break
-
-        # Save state
+        self._sync_redo_stack()
         if self.storage_type != HistoryStorage.MEMORY:
             self._save_history()
-
-        logger.info(f"Undid operation: {current_op.operation_type}")
-
-        # Return the operation that was undone and the data to restore
-        return current_op, snapshot
+        logger.info(f"Undid operation: {undone.operation_type}")
+        return undone, state
 
     def redo(self) -> tuple[OperationHistory | None, pd.DataFrame | None]:
-        """Redo the previously undone operation."""
+        """Redo the next undone operation, returning it and the state after it."""
         if not self.can_redo():
             return None, None
-
-        # Get operation from redo stack
-        operation = self.redo_stack.pop()
-
-        # Move index forward
         self.current_index += 1
-
-        # Get the snapshot at this position if available
-        snapshot = None
-        if self.current_index < len(self.history):
-            snapshot = self.history[self.current_index].data_snapshot
-            if snapshot is not None:
-                snapshot = snapshot.copy()
-
-        # Save state
+        redone = self.history[self.current_index]
+        state = self._state_at(self.current_index)
+        self._sync_redo_stack()
         if self.storage_type != HistoryStorage.MEMORY:
             self._save_history()
-
-        logger.info(f"Redid operation: {operation.operation_type}")
-
-        return operation, snapshot
+        logger.info(f"Redid operation: {redone.operation_type}")
+        return redone, state
 
     def get_history(self, limit: int | None = None) -> list[dict[str, Any]]:
         """Get operation history."""
@@ -341,37 +347,23 @@ class HistoryManager:
         return None
 
     def restore_to_operation(self, operation_id: str) -> pd.DataFrame | None:
-        """Restore data to a specific operation point."""
-        # Find the operation
-        target_index = None
-        for i, entry in enumerate(self.history):
-            if entry.operation_id == operation_id:
-                target_index = i
-                break
-
+        """Restore the exact data as it was right after ``operation_id``."""
+        target_index = next(
+            (i for i, entry in enumerate(self.history) if entry.operation_id == operation_id), None
+        )
         if target_index is None:
             logger.error(f"Operation {operation_id} not found")
             return None
-
-        # Find the nearest snapshot at or before target
-        snapshot = None
-        for i in range(target_index, -1, -1):
-            if self.history[i].data_snapshot is not None:
-                snapshot = self.history[i].data_snapshot.copy()
-                self.current_index = target_index
-
-                # Clear redo stack since we're jumping to a specific point
-                self.redo_stack.clear()
-
-                # Save state
-                if self.storage_type != HistoryStorage.MEMORY:
-                    self._save_history()
-
-                logger.info(f"Restored to operation {operation_id}")
-                return snapshot
-
-        logger.error(f"No snapshot available for operation {operation_id}")
-        return None
+        state = self._state_at(target_index)
+        if state is None:
+            logger.error(f"No snapshot available for operation {operation_id}")
+            return None
+        self.current_index = target_index
+        self._sync_redo_stack()
+        if self.storage_type != HistoryStorage.MEMORY:
+            self._save_history()
+        logger.info(f"Restored to operation {operation_id}")
+        return state
 
     def clear_history(self):
         """Clear all history."""
