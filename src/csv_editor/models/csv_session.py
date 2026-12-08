@@ -2,13 +2,13 @@
 
 import logging
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 import pandas as pd
 from pydantic_settings import BaseSettings
 
+from ..utils.security import AccessDeniedError, resolve_allowed_path
 from .auto_save import AutoSaveConfig, AutoSaveManager
 from .data_models import ExportFormat, OperationType, SessionInfo
 from .history_manager import HistoryManager, HistoryStorage
@@ -93,8 +93,9 @@ class CSVSession:
         self.update_access_time()
         self.record_operation(OperationType.LOAD, {"file_path": file_path, "shape": df.shape})
 
-        # Update auto-save manager with original file path
-        if file_path:
+        # Update auto-save manager with original file path (local files only: a URL
+        # source must never become an overwrite target)
+        if file_path and not str(file_path).lower().startswith(("http://", "https://")):
             self.auto_save_manager.original_file_path = file_path
 
     def get_info(self) -> SessionInfo:
@@ -116,13 +117,14 @@ class CSVSession:
             file_path=self.file_path,
         )
 
-    def record_operation(self, operation_type: OperationType, details: dict[str, Any]):
+    def record_operation(self, operation_type: OperationType | str, details: dict[str, Any]):
         """Record an operation in history."""
+        op_name = getattr(operation_type, "value", operation_type)
         # Legacy history (backward compatibility)
         self.operations_history.append(
             {
                 "timestamp": datetime.utcnow().isoformat(),
-                "type": operation_type.value,
+                "type": op_name,
                 "details": details,
             }
         )
@@ -131,7 +133,7 @@ class CSVSession:
         # New persistent history
         if self.history_manager and self.df is not None:
             self.history_manager.add_operation(
-                operation_type=operation_type.value,
+                operation_type=op_name,
                 details=details,
                 current_data=self.df,
                 metadata={
@@ -164,8 +166,11 @@ class CSVSession:
             if self.df is None:
                 return {"success": False, "error": "No data to save"}
 
-            # Handle different export formats
-            file_path = Path(file_path)
+            # Security: auto-save destinations must be inside an allowed directory
+            try:
+                file_path = resolve_allowed_path(file_path)
+            except AccessDeniedError as e:
+                return {"success": False, "error": str(e)}
             file_path.parent.mkdir(parents=True, exist_ok=True)
 
             if format == ExportFormat.CSV:

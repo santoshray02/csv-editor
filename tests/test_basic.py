@@ -31,7 +31,10 @@ class TestValidators:
         """Test URL validation."""
         # Valid URLs
         assert validate_url("https://example.com/data.csv")[0] == True
-        assert validate_url("http://localhost:8000/file.csv")[0] == True
+
+        # Loopback/private targets are blocked by default (SSRF protection)
+        assert validate_url("http://localhost:8000/file.csv")[0] == False
+        assert validate_url("http://127.0.0.1/file.csv")[0] == False
 
         # Invalid URLs
         assert validate_url("ftp://example.com/data.csv")[0] == False
@@ -52,7 +55,7 @@ class TestSessionManager:
         # Cleanup
         manager.remove_session(session_id)
 
-    def test_session_cleanup(self):
+    async def test_session_cleanup(self):
         """Test session removal."""
         manager = get_session_manager()
         session_id = manager.create_session()
@@ -61,7 +64,7 @@ class TestSessionManager:
         assert manager.get_session(session_id) is not None
 
         # Remove session
-        manager.remove_session(session_id)
+        await manager.remove_session(session_id)
 
         # Session should not exist
         assert manager.get_session(session_id) is None

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "csv-editor"
-version = "2.0.0"
+version = "2.1.0"
 description = "MCP server for comprehensive CSV file operations with pandas-based tools"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -50,7 +50,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "fastmcp>=3.2,<4",
+    "fastmcp>=4.2.7,<5",
     "pandas>=2.2.3",
     "numpy>=2.1.3",
     "pydantic>=2.13",

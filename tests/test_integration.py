@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -74,6 +75,14 @@ class Colors:
     FAIL = "\033[91m"
     ENDC = "\033[0m"
     BOLD = "\033[1m"
+
+
+@pytest.fixture
+async def session_id():
+    """Session with the sample data, for running these checks under pytest."""
+    sid = await test_io_operations()
+    assert sid, "failed to create session"
+    return sid
 
 
 def print_test(name: str):
@@ -189,7 +198,9 @@ async def test_transformations(session_id: str):
     # Fill missing values
     result = await fill_missing_values(session_id=session_id, strategy="mean", columns=["salary"])
     if result["success"]:
-        print_success(f"Filled {result['values_filled']} missing value(s)")
+        before = sum(result["null_counts_before"].values())
+        after = sum(result["null_counts_after"].values())
+        print_success(f"Filled {before - after} missing value(s)")
 
 
 async def test_analytics(session_id: str):
@@ -208,9 +219,9 @@ async def test_analytics(session_id: str):
     )
     if result["success"]:
         print_success("Got correlation matrix")
-        if result["significant_correlations"]:
+        if result["high_correlations"]:
             print_info("Significant correlations found:")
-            for corr in result["significant_correlations"]:
+            for corr in result["high_correlations"]:
                 print(f"    {corr['column1']} ↔ {corr['column2']}: {corr['correlation']:.3f}")
 
     # Group by and aggregate
@@ -244,10 +255,7 @@ async def test_analytics(session_id: str):
     )
     if result["success"]:
         print_success("Generated data profile")
-        print_info(
-            f"Profile summary: {result['profile']['summary']['total_rows']} rows, "
-            f"{result['profile']['summary']['total_columns']} columns"
-        )
+        print_info(f"Profiled {len(result['profile'])} column(s)")
 
 
 async def test_validation(session_id: str):
@@ -266,30 +274,25 @@ async def test_validation(session_id: str):
 
     result = await validate_schema(session_id=session_id, schema=schema)
     if result["success"]:
-        if result["valid"]:
+        if result["is_valid"]:
             print_success("Data validates against schema")
         else:
-            print_info(f"Schema validation found {len(result['errors'])} error(s)")
+            print_info(
+                f"Schema validation found errors in {len(result['validation_errors'])} column(s)"
+            )
 
     # Check data quality
     result = await check_data_quality(session_id=session_id)
     if result["success"]:
         quality_score = result["quality_results"]["overall_score"]
         print_success(f"Data quality score: {quality_score:.1f}%")
-        print_info("Quality metrics:")
-        for metric, score in result["quality_results"]["metrics"].items():
-            status = "✓" if score == 100 else "⚠" if score >= 80 else "✗"
-            print(f"    {status} {metric}: {score:.1f}%")
+        print_data(result["quality_results"])
 
     # Find anomalies
     result = await find_anomalies(session_id=session_id, columns=["salary"])
     if result["success"]:
-        total_anomalies = result["summary"]["total_anomalies"]
-        print_success(f"Found {total_anomalies} anomaly(ies)")
-        if total_anomalies > 0:
-            print_info("Anomaly types:")
-            for atype, count in result["summary"]["by_type"].items():
-                print(f"    {atype}: {count}")
+        print_success("Ran anomaly detection")
+        print_data(result.get("anomalies", result))
 
 
 async def test_export(session_id: str):

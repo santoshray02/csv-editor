@@ -2,22 +2,22 @@
 
 import os
 import re
-from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
 import pandas as pd
 
+from .security import AccessDeniedError, check_url_allowed, resolve_allowed_path
+
 
 def validate_file_path(file_path: str, must_exist: bool = True) -> tuple[bool, str]:
     """Validate a file path for security and existence."""
     try:
-        # Convert to Path object
-        path = Path(file_path).resolve()
-
-        # Security: Check for path traversal attempts
-        if ".." in file_path or file_path.startswith("~"):
-            return False, "Path traversal not allowed"
+        # Security: resolve (following symlinks) and require an allowed directory
+        try:
+            path = resolve_allowed_path(file_path)
+        except AccessDeniedError as e:
+            return False, str(e)
 
         # Check file existence if required
         if must_exist and not path.exists():
@@ -56,6 +56,12 @@ def validate_url(url: str) -> tuple[bool, str]:
         # Check if URL is valid
         if not parsed.netloc:
             return False, "Invalid URL format"
+
+        # Security: block loopback/private/link-local targets (SSRF)
+        try:
+            check_url_allowed(url)
+        except AccessDeniedError as e:
+            return False, str(e)
 
         return True, url
 

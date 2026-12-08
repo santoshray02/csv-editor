@@ -15,7 +15,18 @@
   <img width="380" height="200" src="https://glama.ai/mcp/servers/@santoshray02/csv-editor/badge" alt="CSV Editor MCP server" />
 </a>
 
-## 🆕 What's new in v2.0.0 (April 2026)
+## 🆕 What's new in v2.1.0 (December 2026): security release
+
+- **Files are sandboxed.** The server only reads and writes inside `CSV_EDITOR_ALLOWED_DIRS` (default: the working directory). Export, auto-save and history-export destinations used to be unchecked, so a prompt-injected agent could overwrite any file the user could write.
+- **SSRF protection.** `load_csv_from_url` refuses loopback, private, link-local and cloud-metadata addresses, and re-checks every redirect. Opt out with `CSV_EDITOR_ALLOW_PRIVATE_URLS=true`.
+- **No more pickle.** History snapshots are stored as Parquet plus JSON. Legacy `.pkl` history files are ignored, never loaded (fixes #8).
+- **Safe formulas.** `add_column(formula=...)` accepts arithmetic, comparisons and math functions over columns only. Attribute access, method calls, subscripts and `@variables` are rejected.
+- **`--host` defaults to `127.0.0.1`.** The HTTP transport has no authentication, so binding `0.0.0.0` is now opt-in.
+- **FastMCP 4.2.** Tool results containing NaN/Infinity are converted to `null` (FastMCP 4 rejects non-finite floats).
+
+> ⚠️ **Upgrading:** MCP clients often launch servers from an unrelated working directory. Set `CSV_EDITOR_ALLOWED_DIRS` to the folders that hold your data (see the config example below), or every file load will be refused.
+
+## What's new in v2.0.0 (April 2026)
 
 - **FastMCP 3.x** — migrated from FastMCP 2 to 3.2, aligning with MCP spec [2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25).
 - **Python 3.11+ required** (was 3.10+). Tested against 3.11 / 3.12 / 3.13 / 3.14.
@@ -107,7 +118,7 @@ Add to your `claude_desktop_config.json`:
       "command": "uv",
       "args": ["tool", "run", "csv-editor"],
       "env": {
-        "CSV_MAX_FILE_SIZE": "1073741824"
+        "CSV_EDITOR_ALLOWED_DIRS": "/Users/you/data"
       }
     }
   }
@@ -275,6 +286,8 @@ anomalies = find_anomalies(methods=["statistical", "pattern"])
 | `CSV_MAX_FILE_SIZE` | `1024` (MB) | Maximum file size (megabytes) |
 | `CSV_SESSION_TIMEOUT` | `60` (minutes) | Session timeout |
 | `CSV_EDITOR_CSV_HISTORY_DIR` | `.csv_history` | Directory for persisted operation history |
+| `CSV_EDITOR_ALLOWED_DIRS` | current working directory | Directories the server may read from and write to. Separate entries with `;` on Windows and `:` elsewhere. Symlinks are resolved before the check. |
+| `CSV_EDITOR_ALLOW_PRIVATE_URLS` | `false` | Allow `load_csv_from_url` to fetch loopback, private and link-local addresses |
 
 ### Auto-Save Strategies
 

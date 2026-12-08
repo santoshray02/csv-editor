@@ -2,13 +2,16 @@
 
 import tempfile
 from datetime import datetime
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pandas as pd
 from fastmcp import Context
 
 from ..models import ExportFormat, OperationResult, OperationType, get_session_manager
+from ..utils.security import AccessDeniedError, resolve_allowed_path
 from ..utils.validators import validate_file_path, validate_url
 
 
@@ -47,14 +50,14 @@ async def load_csv(
 
         if ctx:
             await ctx.info(f"Loading CSV file: {validated_path}")
-            await ctx.report_progress(0.1, "Validating file...")
+            await ctx.report_progress(0.1, 1.0, "Validating file...")
 
         # Get or create session
         session_manager = get_session_manager()
         session = session_manager.get_or_create_session(session_id)
 
         if ctx:
-            await ctx.report_progress(0.3, "Reading file...")
+            await ctx.report_progress(0.3, 1.0, "Reading file...")
 
         # Read CSV with pandas
         read_params = {
@@ -72,13 +75,13 @@ async def load_csv(
         df = pd.read_csv(**read_params)
 
         if ctx:
-            await ctx.report_progress(0.8, "Processing data...")
+            await ctx.report_progress(0.8, 1.0, "Processing data...")
 
         # Load into session
         session.load_data(df, validated_path)
 
         if ctx:
-            await ctx.report_progress(1.0, "Complete!")
+            await ctx.report_progress(1.0, 1.0, "Complete!")
             await ctx.info(f"Loaded {len(df)} rows and {len(df.columns)} columns")
 
         return OperationResult(
@@ -101,6 +104,32 @@ async def load_csv(
         return OperationResult(
             success=False, message="Failed to load CSV file", error=str(e)
         ).model_dump()
+
+
+MAX_DOWNLOAD_BYTES = 1024 * 1024 * 1024  # 1GB, same cap as local files
+MAX_REDIRECTS = 5
+
+
+async def _fetch_url_bytes(url: str) -> bytes:
+    """GET ``url``, validating the target of every redirect, with a size cap."""
+    async with httpx.AsyncClient(follow_redirects=False, timeout=60.0) as client:
+        for _ in range(MAX_REDIRECTS + 1):
+            async with client.stream("GET", url) as response:
+                if response.is_redirect:
+                    url = str(response.url.join(response.headers["location"]))
+                    is_valid, message = validate_url(url)
+                    if not is_valid:
+                        raise ValueError(f"Redirect blocked: {message}")
+                    continue
+                response.raise_for_status()
+                chunks, total = [], 0
+                async for chunk in response.aiter_bytes():
+                    total += len(chunk)
+                    if total > MAX_DOWNLOAD_BYTES:
+                        raise ValueError("Download too large. Maximum size: 1GB")
+                    chunks.append(chunk)
+                return b"".join(chunks)
+    raise ValueError(f"Too many redirects (>{MAX_REDIRECTS})")
 
 
 async def load_csv_from_url(
@@ -132,13 +161,15 @@ async def load_csv_from_url(
 
         if ctx:
             await ctx.info(f"Loading CSV from URL: {url}")
-            await ctx.report_progress(0.1, "Downloading file...")
+            await ctx.report_progress(0.1, 1.0, "Downloading file...")
 
-        # Download CSV using pandas (it handles URLs directly)
-        df = pd.read_csv(url, encoding=encoding, delimiter=delimiter)
+        # Download ourselves so every redirect hop is re-checked against the URL policy
+        # (pandas/urllib would follow redirects to internal hosts unchecked).
+        content = await _fetch_url_bytes(url)
+        df = pd.read_csv(BytesIO(content), encoding=encoding, delimiter=delimiter)
 
         if ctx:
-            await ctx.report_progress(0.8, "Processing data...")
+            await ctx.report_progress(0.8, 1.0, "Processing data...")
 
         # Get or create session
         session_manager = get_session_manager()
@@ -146,7 +177,7 @@ async def load_csv_from_url(
         session.load_data(df, url)
 
         if ctx:
-            await ctx.report_progress(1.0, "Complete!")
+            await ctx.report_progress(1.0, 1.0, "Complete!")
             await ctx.info(f"Loaded {len(df)} rows and {len(df.columns)} columns")
 
         return OperationResult(
@@ -254,7 +285,7 @@ async def export_csv(
 
         if ctx:
             await ctx.info(f"Exporting data in {format.value} format")
-            await ctx.report_progress(0.1, "Preparing export...")
+            await ctx.report_progress(0.1, 1.0, "Preparing export...")
 
         # Generate file path if not provided
         if not file_path:
@@ -272,13 +303,21 @@ async def export_csv(
                 ExportFormat.MARKDOWN: ".md",
             }
 
-            file_path = tempfile.gettempdir() + "/" + filename + extensions[format]
+            file_path = Path(tempfile.gettempdir()) / (filename + extensions[format])
+        else:
+            # Security: caller-supplied destinations must be inside an allowed directory
+            try:
+                file_path = resolve_allowed_path(file_path)
+            except AccessDeniedError as e:
+                return OperationResult(
+                    success=False, message="Export path not allowed", error=str(e)
+                ).model_dump()
 
         file_path = Path(file_path)
         df = session.df
 
         if ctx:
-            await ctx.report_progress(0.5, f"Writing {format.value} file...")
+            await ctx.report_progress(0.5, 1.0, f"Writing {format.value} file...")
 
         # Export based on format
         if format == ExportFormat.CSV:
@@ -308,7 +347,7 @@ async def export_csv(
         )
 
         if ctx:
-            await ctx.report_progress(1.0, "Export complete!")
+            await ctx.report_progress(1.0, 1.0, "Export complete!")
             await ctx.info(f"Exported to {file_path}")
 
         return OperationResult(

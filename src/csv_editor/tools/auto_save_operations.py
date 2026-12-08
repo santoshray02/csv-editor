@@ -7,6 +7,7 @@ from fastmcp import Context
 
 from ..models.csv_session import get_session_manager
 from ..models.data_models import OperationResult
+from ..utils.security import AccessDeniedError, resolve_allowed_path
 
 logger = logging.getLogger(__name__)
 
@@ -70,10 +71,15 @@ async def configure_auto_save(
             config["interval_seconds"] = interval_seconds
         if max_backups is not None:
             config["max_backups"] = max_backups
-        if backup_dir is not None:
-            config["backup_dir"] = backup_dir
-        if custom_path is not None:
-            config["custom_path"] = custom_path
+        # Security: reject destinations outside the allowed directories up front
+        for label, path in (("backup_dir", backup_dir), ("custom_path", custom_path)):
+            if path is not None:
+                try:
+                    config[label] = str(resolve_allowed_path(path))
+                except AccessDeniedError as e:
+                    return OperationResult(
+                        success=False, message=f"{label} not allowed", error=str(e)
+                    ).model_dump()
 
         # Apply configuration
         result = await session.enable_auto_save(config)

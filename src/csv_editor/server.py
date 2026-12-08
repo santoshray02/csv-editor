@@ -1,5 +1,6 @@
 """Main FastMCP server for CSV Editor."""
 
+import functools
 import logging
 import os
 from typing import Any
@@ -15,15 +16,28 @@ logger = logging.getLogger(__name__)
 # Initialize FastMCP server
 mcp = FastMCP("CSV Editor")
 
+
+def tool(fn):
+    """Register ``fn`` as an MCP tool whose result is made JSON-safe (NaN/Inf -> null)."""
+
+    @functools.wraps(fn)
+    async def wrapper(*args, **kwargs):
+        return to_json_safe(await fn(*args, **kwargs))
+
+    return mcp.tool(wrapper)
+
+
 # Import our models
+from . import __version__
 from .models import get_session_manager
+from .utils.serialization import to_json_safe
 
 # ============================================================================
 # HEALTH AND INFO TOOLS
 # ============================================================================
 
 
-@mcp.tool
+@tool
 async def health_check(ctx: Context) -> dict[str, Any]:
     """Check the health status of the CSV Editor."""
     session_manager = get_session_manager()
@@ -37,7 +51,7 @@ async def health_check(ctx: Context) -> dict[str, Any]:
         return {
             "success": True,
             "status": "healthy",
-            "version": "2.0.0",
+            "version": __version__,
             "active_sessions": active_sessions,
             "max_sessions": session_manager.max_sessions,
             "session_ttl_minutes": session_manager.ttl_minutes,
@@ -48,7 +62,7 @@ async def health_check(ctx: Context) -> dict[str, Any]:
         return {"success": False, "status": "error", "error": str(e)}
 
 
-@mcp.tool
+@tool
 async def get_server_info(ctx: Context) -> dict[str, Any]:
     """Get information about the CSV Editor capabilities."""
     if ctx:
@@ -56,7 +70,7 @@ async def get_server_info(ctx: Context) -> dict[str, Any]:
 
     return {
         "name": "CSV Editor",
-        "version": "2.0.0",
+        "version": __version__,
         "description": "A comprehensive MCP server for CSV file operations and data analysis",
         "capabilities": {
             "data_io": [
@@ -108,7 +122,7 @@ from .tools.io_operations import load_csv_from_url as _load_csv_from_url
 
 
 # Register I/O tools with decorators
-@mcp.tool
+@tool
 async def load_csv(
     file_path: str,
     encoding: str = "utf-8",
@@ -120,7 +134,7 @@ async def load_csv(
     return await _load_csv(file_path, encoding, delimiter, session_id, ctx=ctx)
 
 
-@mcp.tool
+@tool
 async def load_csv_from_url(
     url: str,
     encoding: str = "utf-8",
@@ -132,7 +146,7 @@ async def load_csv_from_url(
     return await _load_csv_from_url(url, encoding, delimiter, session_id, ctx)
 
 
-@mcp.tool
+@tool
 async def load_csv_from_content(
     content: str,
     delimiter: str = ",",
@@ -144,7 +158,7 @@ async def load_csv_from_content(
     return await _load_csv_from_content(content, delimiter, session_id, has_header, ctx)
 
 
-@mcp.tool
+@tool
 async def export_csv(
     session_id: str,
     file_path: str | None = None,
@@ -160,19 +174,19 @@ async def export_csv(
     return await _export_csv(session_id, file_path, format_enum, encoding, index, ctx)
 
 
-@mcp.tool
+@tool
 async def get_session_info(session_id: str, ctx: Context = None) -> dict[str, Any]:
     """Get information about a specific session."""
     return await _get_session_info(session_id, ctx)
 
 
-@mcp.tool
+@tool
 async def list_sessions(ctx: Context = None) -> dict[str, Any]:
     """List all active sessions."""
     return await _list_sessions(ctx)
 
 
-@mcp.tool
+@tool
 async def close_session(session_id: str, ctx: Context = None) -> dict[str, Any]:
     """Close and clean up a session."""
     return await _close_session(session_id, ctx)
@@ -194,7 +208,7 @@ from .tools.transformations import sort_data as _sort_data
 from .tools.transformations import update_column as _update_column
 
 
-@mcp.tool
+@tool
 async def filter_rows(
     session_id: str, conditions: list[dict[str, Any]], mode: str = "and", ctx: Context = None
 ) -> dict[str, Any]:
@@ -202,13 +216,13 @@ async def filter_rows(
     return await _filter_rows(session_id, conditions, mode, ctx)
 
 
-@mcp.tool
+@tool
 async def sort_data(session_id: str, columns: list[Any], ctx: Context = None) -> dict[str, Any]:
     """Sort data by columns."""
     return await _sort_data(session_id, columns, ctx)
 
 
-@mcp.tool
+@tool
 async def select_columns(
     session_id: str, columns: list[str], ctx: Context = None
 ) -> dict[str, Any]:
@@ -216,7 +230,7 @@ async def select_columns(
     return await _select_columns(session_id, columns, ctx)
 
 
-@mcp.tool
+@tool
 async def rename_columns(
     session_id: str, mapping: dict[str, str], ctx: Context = None
 ) -> dict[str, Any]:
@@ -224,7 +238,7 @@ async def rename_columns(
     return await _rename_columns(session_id, mapping, ctx)
 
 
-@mcp.tool
+@tool
 async def add_column(
     session_id: str, name: str, value: Any = None, formula: str | None = None, ctx: Context = None
 ) -> dict[str, Any]:
@@ -232,7 +246,7 @@ async def add_column(
     return await _add_column(session_id, name, value, formula, ctx)
 
 
-@mcp.tool
+@tool
 async def remove_columns(
     session_id: str, columns: list[str], ctx: Context = None
 ) -> dict[str, Any]:
@@ -240,7 +254,7 @@ async def remove_columns(
     return await _remove_columns(session_id, columns, ctx)
 
 
-@mcp.tool
+@tool
 async def change_column_type(
     session_id: str, column: str, dtype: str, errors: str = "coerce", ctx: Context = None
 ) -> dict[str, Any]:
@@ -248,7 +262,7 @@ async def change_column_type(
     return await _change_column_type(session_id, column, dtype, errors, ctx)
 
 
-@mcp.tool
+@tool
 async def fill_missing_values(
     session_id: str,
     strategy: str = "drop",
@@ -260,7 +274,7 @@ async def fill_missing_values(
     return await _fill_missing_values(session_id, strategy, value, columns, ctx)
 
 
-@mcp.tool
+@tool
 async def remove_duplicates(
     session_id: str, subset: list[str] | None = None, keep: str = "first", ctx: Context = None
 ) -> dict[str, Any]:
@@ -268,7 +282,7 @@ async def remove_duplicates(
     return await _remove_duplicates(session_id, subset, keep, ctx)
 
 
-@mcp.tool
+@tool
 async def update_column(
     session_id: str,
     column: str,
@@ -295,7 +309,7 @@ from .tools.analytics import group_by_aggregate as _group_by_aggregate
 from .tools.analytics import profile_data as _profile_data
 
 
-@mcp.tool
+@tool
 async def get_statistics(
     session_id: str,
     columns: list[str] | None = None,
@@ -306,7 +320,7 @@ async def get_statistics(
     return await _get_statistics(session_id, columns, include_percentiles, ctx)
 
 
-@mcp.tool
+@tool
 async def get_column_statistics(
     session_id: str, column: str, ctx: Context = None
 ) -> dict[str, Any]:
@@ -314,7 +328,7 @@ async def get_column_statistics(
     return await _get_column_statistics(session_id, column, ctx)
 
 
-@mcp.tool
+@tool
 async def get_correlation_matrix(
     session_id: str,
     method: str = "pearson",
@@ -326,7 +340,7 @@ async def get_correlation_matrix(
     return await _get_correlation_matrix(session_id, method, columns, min_correlation, ctx)
 
 
-@mcp.tool
+@tool
 async def group_by_aggregate(
     session_id: str, group_by: list[str], aggregations: dict[str, Any], ctx: Context = None
 ) -> dict[str, Any]:
@@ -334,7 +348,7 @@ async def group_by_aggregate(
     return await _group_by_aggregate(session_id, group_by, aggregations, ctx)
 
 
-@mcp.tool
+@tool
 async def get_value_counts(
     session_id: str,
     column: str,
@@ -348,7 +362,7 @@ async def get_value_counts(
     return await _get_value_counts(session_id, column, normalize, sort, ascending, top_n, ctx)
 
 
-@mcp.tool
+@tool
 async def detect_outliers(
     session_id: str,
     columns: list[str] | None = None,
@@ -360,7 +374,7 @@ async def detect_outliers(
     return await _detect_outliers(session_id, columns, method, threshold, ctx)
 
 
-@mcp.tool
+@tool
 async def profile_data(
     session_id: str,
     include_correlations: bool = True,
@@ -380,7 +394,7 @@ from .tools.validation import find_anomalies as _find_anomalies
 from .tools.validation import validate_schema as _validate_schema
 
 
-@mcp.tool
+@tool
 async def validate_schema(
     session_id: str, schema: dict[str, dict[str, Any]], ctx: Context = None
 ) -> dict[str, Any]:
@@ -388,7 +402,7 @@ async def validate_schema(
     return await _validate_schema(session_id, schema, ctx)
 
 
-@mcp.tool
+@tool
 async def check_data_quality(
     session_id: str, rules: list[dict[str, Any]] | None = None, ctx: Context = None
 ) -> dict[str, Any]:
@@ -396,7 +410,7 @@ async def check_data_quality(
     return await _check_data_quality(session_id, rules, ctx)
 
 
-@mcp.tool
+@tool
 async def find_anomalies(
     session_id: str,
     columns: list[str] | None = None,
@@ -418,7 +432,7 @@ from .tools.auto_save_operations import get_auto_save_status as _get_auto_save_s
 from .tools.auto_save_operations import trigger_manual_save as _trigger_manual_save
 
 
-@mcp.tool
+@tool
 async def configure_auto_save(
     session_id: str,
     enabled: bool = True,
@@ -448,19 +462,19 @@ async def configure_auto_save(
     )
 
 
-@mcp.tool
+@tool
 async def disable_auto_save(session_id: str, ctx: Context = None) -> dict[str, Any]:
     """Disable auto-save for a session."""
     return await _disable_auto_save(session_id, ctx)
 
 
-@mcp.tool
+@tool
 async def get_auto_save_status(session_id: str, ctx: Context = None) -> dict[str, Any]:
     """Get auto-save status for a session."""
     return await _get_auto_save_status(session_id, ctx)
 
 
-@mcp.tool
+@tool
 async def trigger_manual_save(session_id: str, ctx: Context = None) -> dict[str, Any]:
     """Manually trigger a save for a session."""
     return await _trigger_manual_save(session_id, ctx)
@@ -478,19 +492,19 @@ from .tools.history_operations import restore_to_operation as _restore_to_operat
 from .tools.history_operations import undo_operation as _undo_operation
 
 
-@mcp.tool
+@tool
 async def undo(session_id: str, ctx: Context = None) -> dict[str, Any]:
     """Undo the last operation in a session."""
     return await _undo_operation(session_id, ctx)
 
 
-@mcp.tool
+@tool
 async def redo(session_id: str, ctx: Context = None) -> dict[str, Any]:
     """Redo a previously undone operation."""
     return await _redo_operation(session_id, ctx)
 
 
-@mcp.tool
+@tool
 async def get_history(
     session_id: str, limit: int | None = None, ctx: Context = None
 ) -> dict[str, Any]:
@@ -498,7 +512,7 @@ async def get_history(
     return await _get_operation_history(session_id, limit, ctx)
 
 
-@mcp.tool
+@tool
 async def restore_to_operation(
     session_id: str, operation_id: str, ctx: Context = None
 ) -> dict[str, Any]:
@@ -506,13 +520,13 @@ async def restore_to_operation(
     return await _restore_to_operation(session_id, operation_id, ctx)
 
 
-@mcp.tool
+@tool
 async def clear_history(session_id: str, ctx: Context = None) -> dict[str, Any]:
     """Clear all operation history for a session."""
     return await _clear_history(session_id, ctx)
 
 
-@mcp.tool
+@tool
 async def export_history(
     session_id: str, file_path: str, format: str = "json", ctx: Context = None
 ) -> dict[str, Any]:
@@ -611,10 +625,17 @@ def main(argv: list[str] | None = None):
 
     parser = argparse.ArgumentParser(description="CSV Editor")
     parser.add_argument(
-        "--transport", choices=["stdio", "http"], default="stdio", help="Transport method (stdio for local clients, http for Streamable HTTP remote)"
+        "--transport",
+        choices=["stdio", "http"],
+        default="stdio",
+        help="Transport method (stdio for local clients, http for Streamable HTTP remote)",
     )
-    parser.add_argument("--host", default="0.0.0.0", help="Host for HTTP/SSE transport")
-    parser.add_argument("--port", type=int, default=8000, help="Port for HTTP/SSE transport")
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Host for HTTP transport (default 127.0.0.1; use 0.0.0.0 only behind auth)",
+    )
+    parser.add_argument("--port", type=int, default=8000, help="Port for HTTP transport")
     parser.add_argument(
         "--log-level",
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],

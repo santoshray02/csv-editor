@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-08
+
+Security release. All users should upgrade.
+
+### Security
+- **Arbitrary file write closed.** `export_csv`, `export_history` and auto-save (`custom_path`, `backup_dir`, and the save itself) now only write inside the allowed directories. Before, a caller (for example, a prompt-injected agent) could write anywhere the user could.
+- **Read sandbox.** `load_csv` only reads inside the allowed directories. Paths are resolved, symlinks included, before the check, which replaces the old `..` substring test.
+- **SSRF.** `load_csv_from_url` blocks hosts that resolve to loopback, private, link-local (including `169.254.169.254`), multicast or otherwise non-public addresses. Downloads use httpx with every redirect re-validated, and are capped at 1 GB.
+- **Unsafe deserialization removed (#8).** History snapshots are written as Parquet and the history index as JSON. `pickle` is no longer used anywhere. Legacy `.pkl` files are ignored with a warning, and `HistoryStorage.PICKLE` falls back to JSON.
+- **Formula sandbox.** `add_column(formula=...)` is checked against an AST whitelist before `DataFrame.eval`: column names, literals, arithmetic, comparison and boolean operators, plus a fixed set of math functions.
+- **HTTP transport binds `127.0.0.1` by default** (was `0.0.0.0`). The server has no authentication.
+- A session loaded from a URL can no longer become an auto-save overwrite target.
+
+### Added
+- `CSV_EDITOR_ALLOWED_DIRS` and `CSV_EDITOR_ALLOW_PRIVATE_URLS` settings.
+- `tests/test_security.py` (path, SSRF, formula and pickle regression tests) and `tests/test_mcp_client.py` (end-to-end tests through a real FastMCP client).
+
+### Changed
+- `fastmcp`: `>=3.2,<4` → `>=4.2.7,<5`.
+- Tool results are passed through a JSON-safety step that turns NaN, Infinity, NA and NaT into `null`, because FastMCP 4 rejects non-finite floats.
+- `requirements.txt` now matches the `pyproject.toml` dependency floors.
+- `health_check` and `get_server_info` report the package `__version__`.
+
+### Fixed
+- `ctx.report_progress` was called with the message as the `total` argument. Under FastMCP 4 this made `load_csv`, `export_csv` and other tools fail.
+- `CSVSession.record_operation` crashed when given a plain string operation type.
+- Fixed the pre-existing test failures: `remove_session` is now awaited, the auto-save default is asserted correctly, and `tests/test_integration.py` now runs under pytest.
+
+### Upgrade notes
+- **Set `CSV_EDITOR_ALLOWED_DIRS`** if your MCP client starts the server from a directory other than your data folder. Without it, loads and exports outside the working directory are refused.
+- History saved by earlier versions in pickle format is not loaded.
+
 ## [2.0.0] - 2026-04-20
 
 ### BREAKING CHANGES

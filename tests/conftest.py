@@ -47,4 +47,4 @@ Keyboard,79.99,25""",
 
     # Cleanup
     manager = get_session_manager()
-    manager.remove_session(result["session_id"])
+    await manager.remove_session(result["session_id"])

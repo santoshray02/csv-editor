@@ -26,9 +26,10 @@ def sample_df():
 
 
 @pytest.fixture
-def temp_dir():
-    """Create a temporary directory for test files."""
+def temp_dir(monkeypatch):
+    """Create a temporary directory for test files, and allow the server to write there."""
     temp_dir = tempfile.mkdtemp()
+    monkeypatch.setenv("CSV_EDITOR_ALLOWED_DIRS", temp_dir)
     yield temp_dir
     # Cleanup
     shutil.rmtree(temp_dir, ignore_errors=True)
@@ -286,8 +287,8 @@ async def test_enable_disable_auto_save(sample_df, temp_dir):
     session = CSVSession()
     session.load_data(sample_df)
 
-    # Initially disabled
-    assert session.auto_save_config.enabled is False
+    # Enabled by default (after_operation / overwrite) since 1.0
+    assert session.auto_save_config.enabled is True
 
     # Enable auto-save
     config_dict = {

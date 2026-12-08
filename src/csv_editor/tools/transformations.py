@@ -8,6 +8,7 @@ from fastmcp import Context
 
 from ..models.csv_session import get_session_manager
 from ..models.data_models import OperationType
+from ..utils.formula import FormulaError, validate_formula
 
 logger = logging.getLogger(__name__)
 
@@ -275,7 +276,10 @@ async def add_column(
         if formula:
             # Evaluate formula in the context of the dataframe
             try:
+                validate_formula(formula, df.columns.tolist())
                 session.df[name] = df.eval(formula)
+            except FormulaError as e:
+                return {"success": False, "error": f"Formula rejected: {e!s}"}
             except Exception as e:
                 return {"success": False, "error": f"Formula evaluation failed: {e!s}"}
         elif isinstance(value, list):

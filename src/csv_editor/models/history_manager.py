@@ -3,7 +3,6 @@
 import json
 import logging
 import os
-import pickle
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
@@ -19,7 +18,7 @@ class HistoryStorage(str, Enum):
 
     MEMORY = "memory"  # In-memory only (lost on session end)
     JSON = "json"  # Save as JSON file
-    PICKLE = "pickle"  # Save as pickle (preserves DataFrames)
+    PICKLE = "pickle"  # Deprecated in 2.0.1: treated as JSON (pickle is unsafe to load)
     SQLITE = "sqlite"  # Save in SQLite database (future)
 
 
@@ -83,6 +82,9 @@ class HistoryManager:
     ):
         """Initialize history manager."""
         self.session_id = session_id
+        if storage_type == HistoryStorage.PICKLE:
+            logger.warning("HistoryStorage.PICKLE is deprecated and unsafe; using JSON instead")
+            storage_type = HistoryStorage.JSON
         self.storage_type = storage_type
         self.history_dir = history_dir or os.path.join(os.getcwd(), ".csv_history")
         self.max_history = max_history
@@ -107,42 +109,62 @@ class HistoryManager:
         """Get the path for snapshot file."""
         snapshot_dir = os.path.join(self.history_dir, "snapshots", self.session_id)
         Path(snapshot_dir).mkdir(parents=True, exist_ok=True)
-        return os.path.join(snapshot_dir, f"snapshot_{operation_id}.pkl")
+        return os.path.join(snapshot_dir, f"snapshot_{operation_id}.parquet")
+
+    def _write_snapshot(self, entry: OperationHistory) -> None:
+        """Persist a snapshot as Parquet (a data-only format; never pickle)."""
+        snapshot_file = self._get_snapshot_file_path(entry.operation_id)
+        if os.path.exists(snapshot_file):
+            return  # snapshots are immutable once written
+        try:
+            entry.data_snapshot.to_parquet(snapshot_file, index=True)
+        except Exception as e:
+            # e.g. non-string column labels or mixed-type object columns. The snapshot
+            # stays available in memory for this process; it just isn't persisted.
+            logger.warning(f"Snapshot {entry.operation_id} not persisted: {e!s}")
+            if os.path.exists(snapshot_file):
+                os.remove(snapshot_file)
+
+    def _read_snapshot(self, operation_id: str) -> pd.DataFrame | None:
+        snapshot_file = self._get_snapshot_file_path(operation_id)
+        if not os.path.exists(snapshot_file):
+            return None
+        try:
+            return pd.read_parquet(snapshot_file)
+        except Exception as e:
+            logger.warning(f"Could not read snapshot {snapshot_file}: {e!s}")
+            return None
 
     def _load_history(self):
-        """Load history from persistent storage."""
+        """Load history from persistent storage (JSON metadata + Parquet snapshots).
+
+        Legacy pickle files from csv-editor < 2.0.1 are deliberately ignored: unpickling
+        a file that anything else could have written is arbitrary code execution.
+        """
         try:
-            if self.storage_type == HistoryStorage.JSON:
-                history_file = self._get_history_file_path("json")
-                if os.path.exists(history_file):
-                    with open(history_file) as f:
-                        data = json.load(f)
-                        for entry in data.get("history", []):
-                            # Load snapshot if available
-                            snapshot = None
-                            if entry.get("has_snapshot"):
-                                snapshot_file = self._get_snapshot_file_path(entry["operation_id"])
-                                if os.path.exists(snapshot_file):
-                                    with open(snapshot_file, "rb") as sf:
-                                        snapshot = pickle.load(sf)
+            history_file = self._get_history_file_path("json")
+            if os.path.exists(history_file):
+                with open(history_file, encoding="utf-8") as f:
+                    data = json.load(f)
+                for entry in data.get("history", []):
+                    snapshot = (
+                        self._read_snapshot(entry["operation_id"])
+                        if entry.get("has_snapshot")
+                        else None
+                    )
+                    self.history.append(OperationHistory.from_dict(entry, snapshot))
 
-                            self.history.append(OperationHistory.from_dict(entry, snapshot))
+                self.current_index = data.get("current_index", -1)
+                logger.info(
+                    f"Loaded {len(self.history)} history entries for session {self.session_id}"
+                )
 
-                        self.current_index = data.get("current_index", -1)
-                        logger.info(
-                            f"Loaded {len(self.history)} history entries for session {self.session_id}"
-                        )
-
-            elif self.storage_type == HistoryStorage.PICKLE:
-                history_file = self._get_history_file_path("pkl")
-                if os.path.exists(history_file):
-                    with open(history_file, "rb") as f:
-                        data = pickle.load(f)
-                        self.history = data.get("history", [])
-                        self.current_index = data.get("current_index", -1)
-                        logger.info(
-                            f"Loaded {len(self.history)} history entries for session {self.session_id}"
-                        )
+            if os.path.exists(self._get_history_file_path("pkl")):
+                logger.warning(
+                    "Ignoring legacy pickle history file for session %s (pickle loading "
+                    "was removed in 2.0.1 for security).",
+                    self.session_id,
+                )
 
         except Exception as e:
             logger.error(f"Error loading history: {e!s}")
@@ -150,36 +172,20 @@ class HistoryManager:
     def _save_history(self):
         """Save history to persistent storage."""
         try:
-            if self.storage_type == HistoryStorage.JSON:
-                history_file = self._get_history_file_path("json")
-                data = {
-                    "session_id": self.session_id,
-                    "history": [h.to_dict() for h in self.history],
-                    "current_index": self.current_index,
-                    "timestamp": datetime.utcnow().isoformat(),
-                }
+            history_file = self._get_history_file_path("json")
+            data = {
+                "session_id": self.session_id,
+                "history": [h.to_dict() for h in self.history],
+                "current_index": self.current_index,
+                "timestamp": datetime.utcnow().isoformat(),
+            }
 
-                with open(history_file, "w") as f:
-                    json.dump(data, f, indent=2)
+            with open(history_file, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, default=str)
 
-                # Save snapshots separately
-                for entry in self.history:
-                    if entry.data_snapshot is not None:
-                        snapshot_file = self._get_snapshot_file_path(entry.operation_id)
-                        with open(snapshot_file, "wb") as sf:
-                            pickle.dump(entry.data_snapshot, sf)
-
-            elif self.storage_type == HistoryStorage.PICKLE:
-                history_file = self._get_history_file_path("pkl")
-                data = {
-                    "session_id": self.session_id,
-                    "history": self.history,
-                    "current_index": self.current_index,
-                    "timestamp": datetime.utcnow(),
-                }
-
-                with open(history_file, "wb") as f:
-                    pickle.dump(data, f)
+            for entry in self.history:
+                if entry.data_snapshot is not None:
+                    self._write_snapshot(entry)
 
             logger.debug(f"Saved {len(self.history)} history entries for session {self.session_id}")
 

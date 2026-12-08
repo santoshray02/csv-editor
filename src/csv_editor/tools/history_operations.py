@@ -7,6 +7,7 @@ from fastmcp import Context
 
 from ..models.csv_session import get_session_manager
 from ..models.data_models import OperationResult
+from ..utils.security import AccessDeniedError, resolve_allowed_path
 
 logger = logging.getLogger(__name__)
 
@@ -287,6 +288,14 @@ async def export_history(
                 success=False,
                 message="History is not enabled for this session",
                 error="History management is disabled",
+            ).model_dump()
+
+        # Security: destination must be inside an allowed directory
+        try:
+            file_path = str(resolve_allowed_path(file_path))
+        except AccessDeniedError as e:
+            return OperationResult(
+                success=False, message="Export path not allowed", error=str(e)
             ).model_dump()
 
         if ctx:
