@@ -18,29 +18,15 @@ import socket
 from pathlib import Path
 from urllib.parse import urlparse
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-
-class SecuritySettings(BaseSettings):
-    """Operator-controlled access policy (read from the environment)."""
-
-    allowed_dirs: str = ""
-    allow_private_urls: bool = False
-
-    model_config = SettingsConfigDict(env_prefix="CSV_EDITOR_", case_sensitive=False)
+from ..settings import load_settings
 
 
 class AccessDeniedError(ValueError):
     """Raised when a path or URL falls outside the configured policy."""
 
 
-def get_security_settings() -> SecuritySettings:
-    # Deliberately not cached: cheap to build, and env changes take effect immediately.
-    return SecuritySettings()
-
-
 def get_allowed_roots() -> list[Path]:
-    raw = get_security_settings().allowed_dirs
+    raw = load_settings().allowed_dirs
     entries = [e.strip() for e in raw.split(os.pathsep) if e.strip()] if raw else []
     if not entries:
         entries = [str(Path.cwd())]
@@ -79,7 +65,7 @@ def check_url_allowed(url: str) -> None:
     the request, so it narrows but cannot fully close DNS-rebinding windows; operators
     exposing the server to untrusted networks should also egress-filter.
     """
-    if get_security_settings().allow_private_urls:
+    if load_settings().allow_private_urls:
         return
     host = urlparse(url).hostname
     if not host:

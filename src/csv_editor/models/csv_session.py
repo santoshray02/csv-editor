@@ -6,22 +6,14 @@ from typing import Any
 from uuid import uuid4
 
 import pandas as pd
-from pydantic_settings import BaseSettings
 
+from ..settings import CSVSettings
 from ..utils.security import AccessDeniedError, resolve_allowed_path
 from .auto_save import AutoSaveConfig, AutoSaveManager
 from .data_models import ExportFormat, OperationType, SessionInfo
 from .history_manager import HistoryManager, HistoryStorage
 
 logger = logging.getLogger(__name__)
-
-
-class CSVSettings(BaseSettings):
-    """Configuration settings for CSV Editor sessions."""
-
-    csv_history_dir: str = ".csv_history"
-
-    model_config = {"env_prefix": "CSV_EDITOR_", "case_sensitive": False}
 
 
 # Global settings instance

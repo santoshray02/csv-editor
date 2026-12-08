@@ -1,6 +1,5 @@
 """I/O operations tools for CSV Editor MCP Server."""
 
-import tempfile
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
@@ -11,6 +10,7 @@ import pandas as pd
 from fastmcp import Context
 
 from ..models import ExportFormat, OperationResult, OperationType, get_session_manager
+from ..settings import load_settings
 from ..utils.security import AccessDeniedError, resolve_allowed_path
 from ..utils.validators import validate_file_path, validate_url
 
@@ -303,7 +303,10 @@ async def export_csv(
                 ExportFormat.MARKDOWN: ".md",
             }
 
-            file_path = Path(tempfile.gettempdir()) / (filename + extensions[format])
+            # Operator-configured location (CSV_EDITOR_EXPORT_DIR), default: system temp dir
+            export_dir = load_settings().resolved_export_dir()
+            export_dir.mkdir(parents=True, exist_ok=True)
+            file_path = export_dir / (filename + extensions[format])
         else:
             # Security: caller-supplied destinations must be inside an allowed directory
             try:

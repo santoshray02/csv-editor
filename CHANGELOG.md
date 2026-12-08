@@ -20,6 +20,7 @@ Security release. All users should upgrade.
 
 ### Added
 - `CSV_EDITOR_ALLOWED_DIRS` and `CSV_EDITOR_ALLOW_PRIVATE_URLS` settings.
+- `CSV_EDITOR_BACKUP_DIR` and `CSV_EDITOR_EXPORT_DIR` settings. All file locations are now configurable and collected in `csv_editor/settings.py`. Auto-save fallback files go to the backup directory instead of the working directory.
 - `tests/test_security.py` (path, SSRF, formula and pickle regression tests) and `tests/test_mcp_client.py` (end-to-end tests through a real FastMCP client).
 
 ### Changed

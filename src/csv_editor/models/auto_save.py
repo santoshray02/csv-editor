@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from ..models.data_models import ExportFormat
+from ..settings import load_settings
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +53,7 @@ class AutoSaveConfig:
         self.strategy = strategy
         self.interval_seconds = interval_seconds
         self.max_backups = max_backups
-        self.backup_dir = backup_dir or os.path.join(os.getcwd(), ".csv_backups")
+        self.backup_dir = backup_dir or load_settings().backup_dir
         self.custom_path = custom_path
         self.format = format
         self.encoding = encoding
@@ -179,13 +180,15 @@ class AutoSaveManager:
     def _get_save_path(self) -> str:
         """Determine the save path based on strategy."""
         if self.config.strategy == AutoSaveStrategy.CUSTOM:
-            return self.config.custom_path or f"session_{self.session_id}.csv"
+            return self.config.custom_path or os.path.join(
+                self.config.backup_dir, f"session_{self.session_id}.csv"
+            )
 
         elif self.config.strategy == AutoSaveStrategy.OVERWRITE:
             # Use the original file path if available, otherwise fall back
             if self.original_file_path:
                 return self.original_file_path
-            return f"session_{self.session_id}_autosave.csv"
+            return os.path.join(self.config.backup_dir, f"session_{self.session_id}_autosave.csv")
 
         elif self.config.strategy == AutoSaveStrategy.BACKUP:
             timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
@@ -198,7 +201,9 @@ class AutoSaveManager:
             return os.path.join(self.config.backup_dir, filename)
 
         else:
-            return f"session_{self.session_id}.{self.config.format.value}"
+            return os.path.join(
+                self.config.backup_dir, f"session_{self.session_id}.{self.config.format.value}"
+            )
 
     async def _cleanup_old_backups(self):
         """Remove old backup files beyond max_backups limit."""

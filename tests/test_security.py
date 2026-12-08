@@ -268,3 +268,27 @@ def test_history_snapshots_round_trip_as_parquet(tmp_path):
     reloaded = HistoryManager("s2", storage_type=HistoryStorage.JSON, history_dir=str(tmp_path))
     assert len(reloaded.history) == 1
     pd.testing.assert_frame_equal(reloaded.history[0].data_snapshot, df)
+
+
+# ---------------------------------------------------------------- configurable locations
+
+
+def test_all_default_locations_come_from_settings(tmp_path, monkeypatch):
+    from csv_editor.models.auto_save import AutoSaveConfig, AutoSaveManager, AutoSaveStrategy
+
+    monkeypatch.setenv("CSV_EDITOR_CSV_HISTORY_DIR", str(tmp_path / "hist"))
+    monkeypatch.setenv("CSV_EDITOR_BACKUP_DIR", str(tmp_path / "bak"))
+
+    assert HistoryManager("s3").history_dir == str(tmp_path / "hist")
+    config = AutoSaveConfig(strategy=AutoSaveStrategy.OVERWRITE)
+    assert config.backup_dir == str(tmp_path / "bak")
+    # with no original file, overwrite falls back into the backup dir, not the cwd
+    assert AutoSaveManager("s3", config)._get_save_path().startswith(str(tmp_path / "bak"))
+
+
+async def test_default_export_location_is_configurable(tmp_path, monkeypatch):
+    monkeypatch.setenv("CSV_EDITOR_EXPORT_DIR", str(tmp_path / "exports"))
+    sid = await _session()
+    result = await export_csv(session_id=sid)
+    assert result["success"] is True
+    assert result["data"]["file_path"].startswith(str(tmp_path / "exports"))

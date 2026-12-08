@@ -10,6 +10,8 @@ from typing import Any
 
 import pandas as pd
 
+from ..settings import load_settings
+
 logger = logging.getLogger(__name__)
 
 
@@ -86,7 +88,7 @@ class HistoryManager:
             logger.warning("HistoryStorage.PICKLE is deprecated and unsafe; using JSON instead")
             storage_type = HistoryStorage.JSON
         self.storage_type = storage_type
-        self.history_dir = history_dir or os.path.join(os.getcwd(), ".csv_history")
+        self.history_dir = history_dir or load_settings().csv_history_dir
         self.max_history = max_history
         self.enable_snapshots = enable_snapshots
         self.snapshot_interval = snapshot_interval

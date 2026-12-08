@@ -288,6 +288,10 @@ anomalies = find_anomalies(methods=["statistical", "pattern"])
 | `CSV_EDITOR_CSV_HISTORY_DIR` | `.csv_history` | Directory for persisted operation history |
 | `CSV_EDITOR_ALLOWED_DIRS` | current working directory | Directories the server may read from and write to. Separate entries with `;` on Windows and `:` elsewhere. Symlinks are resolved before the check. |
 | `CSV_EDITOR_ALLOW_PRIVATE_URLS` | `false` | Allow `load_csv_from_url` to fetch loopback, private and link-local addresses |
+| `CSV_EDITOR_BACKUP_DIR` | `.csv_backups` | Auto-save backups, versions, and fallback saves for sessions with no source file |
+| `CSV_EDITOR_EXPORT_DIR` | system temp directory | Where `export_csv` writes when no `file_path` is given |
+
+Relative paths are resolved against the server's working directory. No file locations are hard-coded: each default above can be overridden.
 
 ### Auto-Save Strategies
 
