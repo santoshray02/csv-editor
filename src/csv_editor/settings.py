@@ -13,12 +13,18 @@ Variable                               Default                 Purpose
 ``CSV_EDITOR_CSV_HISTORY_DIR``         ``.csv_history``        Persisted operation history
 ``CSV_EDITOR_BACKUP_DIR``              ``.csv_backups``        Auto-save backups and fallback saves
 ``CSV_EDITOR_EXPORT_DIR``              system temp directory   Exports with no explicit ``file_path``
+``CSV_EDITOR_PREVIEW_ROWS``            ``5``                   Rows of sample data in load results
+``CSV_EDITOR_MAX_RESULT_ROWS``         ``1000``                Max rows any tool returns inline
+``CSV_EDITOR_AUTO_SAVE``               ``false``               Auto-save new sessions after each edit
+``CSV_EDITOR_AUTO_SAVE_STRATEGY``      ``backup``              backup | versioned | overwrite | custom
 =====================================  ======================  =====================================
 """
 
 import tempfile
 from pathlib import Path
+from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,6 +36,10 @@ class CSVSettings(BaseSettings):
     csv_history_dir: str = ".csv_history"
     backup_dir: str = ".csv_backups"
     export_dir: str = ""
+    preview_rows: int = Field(default=5, ge=0)
+    max_result_rows: int = Field(default=1000, ge=1)
+    auto_save: bool = False
+    auto_save_strategy: Literal["backup", "versioned", "overwrite", "custom"] = "backup"
 
     model_config = SettingsConfigDict(env_prefix="CSV_EDITOR_", case_sensitive=False)
 

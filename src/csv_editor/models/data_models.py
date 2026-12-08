@@ -44,6 +44,21 @@ class OperationType(str, Enum):
     ANOMALY_DETECTION = "anomaly_detection"
 
 
+# Operations that never change the session's data. Anything else (including unknown
+# operation names) is treated as a modification and may trigger an auto-save.
+READ_ONLY_OPERATIONS = frozenset(
+    {
+        OperationType.LOAD,
+        OperationType.EXPORT,
+        OperationType.ANALYZE,
+        OperationType.VALIDATE,
+        OperationType.PROFILE,
+        OperationType.QUALITY_CHECK,
+        OperationType.ANOMALY_DETECTION,
+    }
+)
+
+
 class ComparisonOperator(str, Enum):
     """Comparison operators for filtering."""
 

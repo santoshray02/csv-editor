@@ -1,6 +1,6 @@
 """CSV Editor - MCP server for comprehensive CSV operations."""
 
-__version__ = "2.1.1"
+__version__ = "2.2.0"
 __author__ = "Santosh Ray"
 
 from .server import main, mcp

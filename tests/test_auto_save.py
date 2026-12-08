@@ -287,8 +287,8 @@ async def test_enable_disable_auto_save(sample_df, temp_dir):
     session = CSVSession()
     session.load_data(sample_df)
 
-    # Enabled by default (after_operation / overwrite) since 1.0
-    assert session.auto_save_config.enabled is True
+    # Disabled by default (opt in via CSV_EDITOR_AUTO_SAVE or configure_auto_save)
+    assert session.auto_save_config.enabled is False
 
     # Enable auto-save
     config_dict = {

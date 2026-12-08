@@ -11,6 +11,7 @@ from fastmcp import Context
 
 from ..models import ExportFormat, OperationResult, OperationType, get_session_manager
 from ..settings import load_settings
+from ..utils.serialization import preview_records
 from ..utils.security import AccessDeniedError, resolve_allowed_path
 from ..utils.validators import validate_file_path, validate_url
 
@@ -94,7 +95,8 @@ async def load_csv(
                 "shape": df.shape,
                 "dtypes": {col: str(dtype) for col, dtype in df.dtypes.items()},
                 "memory_usage_mb": df.memory_usage(deep=True).sum() / (1024 * 1024),
-                "preview": df.to_dict("records"),
+                "preview": preview_records(df, load_settings().preview_rows),
+                "preview_rows": min(len(df), load_settings().preview_rows),
             },
         ).model_dump()
 
@@ -186,7 +188,11 @@ async def load_csv_from_url(
             session_id=session.session_id,
             rows_affected=len(df),
             columns_affected=df.columns.tolist(),
-            data={"shape": df.shape, "source_url": url, "preview": df.head(5).to_dict("records")},
+            data={
+                "shape": df.shape,
+                "source_url": url,
+                "preview": preview_records(df, load_settings().preview_rows),
+            },
         ).model_dump()
 
     except Exception as e:
@@ -239,7 +245,7 @@ async def load_csv_from_content(
             session_id=session.session_id,
             rows_affected=len(df),
             columns_affected=df.columns.tolist(),
-            data={"shape": df.shape, "preview": df.head(5).to_dict("records")},
+            data={"shape": df.shape, "preview": preview_records(df, load_settings().preview_rows)},
         ).model_dump()
 
     except Exception as e:

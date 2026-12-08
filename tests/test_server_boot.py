@@ -45,6 +45,7 @@ def _count_registered_tools(mcp) -> int:
     list_tools = getattr(mcp, "list_tools", None)
     if callable(list_tools):
         import asyncio
+
         result = asyncio.run(list_tools())
         return len(result)
     raise RuntimeError("Could not locate FastMCP tool registry")

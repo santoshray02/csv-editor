@@ -37,9 +37,9 @@ class AutoSaveConfig:
 
     def __init__(
         self,
-        enabled: bool = True,  # Changed to True by default
-        mode: AutoSaveMode = AutoSaveMode.AFTER_OPERATION,  # Changed to save after each operation
-        strategy: AutoSaveStrategy = AutoSaveStrategy.OVERWRITE,  # Changed to overwrite same file
+        enabled: bool | None = None,  # default: CSV_EDITOR_AUTO_SAVE (false)
+        mode: AutoSaveMode | None = None,  # default: after_operation if enabled, else disabled
+        strategy: AutoSaveStrategy | None = None,  # default: CSV_EDITOR_AUTO_SAVE_STRATEGY (backup)
         interval_seconds: int = 300,  # 5 minutes default
         max_backups: int = 10,
         backup_dir: str | None = None,
@@ -47,13 +47,23 @@ class AutoSaveConfig:
         format: ExportFormat = ExportFormat.CSV,
         encoding: str = "utf-8",
     ):
-        """Initialize auto-save configuration."""
-        self.enabled = enabled
+        """Initialize auto-save configuration.
+
+        Defaults are deliberately conservative: auto-save is off, and when turned on it
+        writes timestamped backups rather than overwriting the source file. Overwriting
+        the original must be requested explicitly (strategy="overwrite").
+        """
+        settings = load_settings()
+        self.enabled = settings.auto_save if enabled is None else enabled
+        if mode is None:
+            mode = AutoSaveMode.AFTER_OPERATION if self.enabled else AutoSaveMode.DISABLED
         self.mode = mode
-        self.strategy = strategy
+        self.strategy = (
+            AutoSaveStrategy(settings.auto_save_strategy) if strategy is None else strategy
+        )
         self.interval_seconds = interval_seconds
         self.max_backups = max_backups
-        self.backup_dir = backup_dir or load_settings().backup_dir
+        self.backup_dir = backup_dir or settings.backup_dir
         self.custom_path = custom_path
         self.format = format
         self.encoding = encoding

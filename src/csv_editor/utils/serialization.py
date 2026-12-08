@@ -14,6 +14,11 @@ import numpy as np
 import pandas as pd
 
 
+def preview_records(df: pd.DataFrame, rows: int) -> list[dict[str, Any]]:
+    """First ``rows`` rows as records: a bounded sample for tool results."""
+    return df.head(rows).to_dict("records")
+
+
 def to_json_safe(value: Any) -> Any:
     """Recursively replace NaN/Infinity/NA/NaT with None and unwrap numpy scalars."""
     if isinstance(value, dict):

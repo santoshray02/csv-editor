@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-12-08
+
+### Changed (behaviour)
+- **Auto-save is off by default** (it was on, using the overwrite strategy). When enabled, the default strategy is `backup`, so the source file is never overwritten unless `strategy="overwrite"` is chosen. Previously, `trigger_manual_save` on a new session replaced the loaded file. The old behaviour can be restored with `CSV_EDITOR_AUTO_SAVE=true` and `CSV_EDITOR_AUTO_SAVE_STRATEGY=overwrite`.
+- **`load_csv` returns a bounded preview** (`CSV_EDITOR_PREVIEW_ROWS`, default 5) instead of every row, which could exhaust the client's context on large files. The other loaders use the same setting.
+- **`group_by_aggregate` caps inline rows** at `CSV_EDITOR_MAX_RESULT_ROWS` (default 1000), with a `truncated` flag. The full result stays in the session.
+
+### Fixed
+- The `after_operation` and `hybrid` auto-save modes never ran, because no tool called the trigger. The server now runs it after every tool call, and only operations that change data mark the session as needing a save.
+
 ## [2.1.1] - 2026-12-08
 
 ### Changed

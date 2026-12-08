@@ -10,7 +10,7 @@ import pandas as pd
 from ..settings import CSVSettings
 from ..utils.security import AccessDeniedError, resolve_allowed_path
 from .auto_save import AutoSaveConfig, AutoSaveManager
-from .data_models import ExportFormat, OperationType, SessionInfo
+from .data_models import READ_ONLY_OPERATIONS, ExportFormat, OperationType, SessionInfo
 from .history_manager import HistoryManager, HistoryStorage
 
 logger = logging.getLogger(__name__)
@@ -134,8 +134,9 @@ class CSVSession:
                 },
             )
 
-        # Mark that auto-save is needed
-        self.metadata["needs_autosave"] = True
+        # Mark that auto-save is needed (only when the data actually changed)
+        if op_name not in {op.value for op in READ_ONLY_OPERATIONS}:
+            self.metadata["needs_autosave"] = True
 
     async def trigger_auto_save_if_needed(self) -> dict[str, Any] | None:
         """Trigger auto-save after operation if configured."""

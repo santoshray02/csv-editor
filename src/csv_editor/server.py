@@ -17,12 +17,27 @@ logger = logging.getLogger(__name__)
 mcp = FastMCP("CSV Editor")
 
 
+async def _auto_save_after(session_id: str | None) -> None:
+    """Run the session's after-operation auto-save, if it is enabled and data changed."""
+    if not session_id:
+        return
+    session = get_session_manager().get_session(session_id)
+    if session is None:
+        return
+    try:
+        await session.trigger_auto_save_if_needed()
+    except Exception as e:  # auto-save must never fail the user's operation
+        logger.error(f"Auto-save after operation failed for {session_id}: {e!s}")
+
+
 def tool(fn):
     """Register ``fn`` as an MCP tool whose result is made JSON-safe (NaN/Inf -> null)."""
 
     @functools.wraps(fn)
     async def wrapper(*args, **kwargs):
-        return to_json_safe(await fn(*args, **kwargs))
+        result = await fn(*args, **kwargs)
+        await _auto_save_after(kwargs.get("session_id"))
+        return to_json_safe(result)
 
     return mcp.tool(wrapper)
 

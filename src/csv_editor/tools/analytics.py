@@ -9,6 +9,7 @@ from fastmcp import Context
 
 from ..models.csv_session import get_session_manager
 from ..models.data_models import OperationType
+from ..settings import load_settings
 
 logger = logging.getLogger(__name__)
 
@@ -352,10 +353,13 @@ async def group_by_aggregate(
         result_df = grouped.reset_index()
 
         # Convert to dict for response
+        # Bound the inline payload; the full result stays in the session (export it)
+        max_rows = load_settings().max_result_rows
         result = {
-            "data": result_df.to_dict(orient="records"),
+            "data": result_df.head(max_rows).to_dict(orient="records"),
             "shape": {"rows": len(result_df), "columns": len(result_df.columns)},
             "columns": result_df.columns.tolist(),
+            "truncated": len(result_df) > max_rows,
         }
 
         # Store grouped data in session

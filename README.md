@@ -15,7 +15,14 @@
   <img width="380" height="200" src="https://glama.ai/mcp/servers/@santoshray02/csv-editor/badge" alt="CSV Editor MCP server" />
 </a>
 
-## 🆕 What's new in v2.1.0 (December 2026): security release
+## 🆕 What's new in v2.2.0: safer defaults
+
+- **`load_csv` no longer returns every row.** Results include a 5-row preview (`CSV_EDITOR_PREVIEW_ROWS`) instead of the entire file, so large CSVs no longer flood the model's context.
+- **Auto-save is opt-in and never overwrites your source by default.** When enabled it writes timestamped backups. Overwriting the original requires `strategy="overwrite"`.
+- **After-operation auto-save actually runs now.** Before, nothing triggered it. It only fires for operations that change data.
+- `group_by_aggregate` returns at most `CSV_EDITOR_MAX_RESULT_ROWS` rows inline.
+
+## What's new in v2.1.0 (December 2026): security release
 
 - **Files are sandboxed.** The server only reads and writes inside `CSV_EDITOR_ALLOWED_DIRS` (default: the working directory). Export, auto-save and history-export destinations used to be unchecked, so a prompt-injected agent could overwrite any file the user could write.
 - **SSRF protection.** `load_csv_from_url` refuses loopback, private, link-local and cloud-metadata addresses, and re-checks every redirect. Opt out with `CSV_EDITOR_ALLOW_PRIVATE_URLS=true`.
@@ -290,17 +297,21 @@ anomalies = find_anomalies(methods=["statistical", "pattern"])
 | `CSV_EDITOR_ALLOW_PRIVATE_URLS` | `false` | Allow `load_csv_from_url` to fetch loopback, private and link-local addresses |
 | `CSV_EDITOR_BACKUP_DIR` | `.csv_backups` | Auto-save backups, versions, and fallback saves for sessions with no source file |
 | `CSV_EDITOR_EXPORT_DIR` | system temp directory | Where `export_csv` writes when no `file_path` is given |
+| `CSV_EDITOR_PREVIEW_ROWS` | `5` | Sample rows included in `load_csv*` results |
+| `CSV_EDITOR_MAX_RESULT_ROWS` | `1000` | Most rows a tool returns inline (for example `group_by_aggregate`). Larger results stay in the session and are flagged `truncated`. |
+| `CSV_EDITOR_AUTO_SAVE` | `false` | Turn on after-operation auto-save for new sessions |
+| `CSV_EDITOR_AUTO_SAVE_STRATEGY` | `backup` | Default strategy: `backup`, `versioned`, `overwrite` or `custom` |
 
 Relative paths are resolved against the server's working directory. No file locations are hard-coded: each default above can be overridden.
 
 ### Auto-Save Strategies
 
-CSV Editor automatically saves your work with configurable strategies:
+Auto-save is **off by default**. Turn it on for a session with `configure_auto_save`, or for every session with `CSV_EDITOR_AUTO_SAVE=true`. Once it's on, the session is saved after each operation that changes the data. Read-only tools such as statistics or validation don't trigger a save. Strategies:
 
-- **Overwrite** (default) - Update original file
-- **Backup** - Create timestamped backups
-- **Versioned** - Maintain version history
-- **Custom** - Save to specified location
+- **Backup** (default) - Create timestamped backups in `CSV_EDITOR_BACKUP_DIR`
+- **Versioned** - Maintain numbered versions
+- **Overwrite** - Update the original file. You must ask for this explicitly, because a bad edit then replaces your source data.
+- **Custom** - Save to a specified location
 
 ```python
 # Configure auto-save
@@ -331,7 +342,7 @@ pipx install git+https://github.com/santoshray02/csv-editor.git
 ### From PyPI
 ```bash
 pip install csv-editor-mcp            # latest
-pip install csv-editor-mcp==2.1.1 # pinned
+pip install csv-editor-mcp==2.2.0 # pinned
 # Or with uv:
 uv tool install csv-editor-mcp
 ```
